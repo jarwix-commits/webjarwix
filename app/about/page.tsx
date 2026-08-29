@@ -169,7 +169,7 @@ export default function AboutPage() {
         {/* Abstract Background Image */}
         <div className="absolute inset-0 z-0 pointer-events-none opacity-40 mix-blend-screen" style={{ WebkitMaskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)', maskImage: 'linear-gradient(to bottom, black 50%, transparent 100%)' }}>
           <Image
-            src="/generated_image/about_abstract_hero_bg.png"
+            src="/generated_image/webp/about_abstract_hero_bg.webp"
             alt="Abstract Background"
             fill
             className="object-cover object-center"
@@ -279,7 +279,7 @@ export default function AboutPage() {
           </div>
           <div className="ab-story-img relative rounded-3xl overflow-hidden aspect-[4/3]" style={{ opacity: 0 }}>
             <img
-              src="/generated_image/small team of three figures huddled around a single glowing.jpeg"
+              src="/generated_image/webp/small-team-of-three-figures-huddled-around-a-single-glowing.webp"
               alt="Jarwix team collaborating"
               className="w-full h-full object-cover"
               loading="lazy"
@@ -368,7 +368,7 @@ export default function AboutPage() {
           <div className="ab-gallery grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="ab-img sm:col-span-2 rounded-2xl overflow-hidden h-56 sm:h-72 relative" style={{ opacity: 0 }}>
               <img
-                src="/generated_image/two figures standing in front of a single illuminated.jpeg"
+                src="/generated_image/webp/two-figures-standing-in-front-of-a-single-illuminated.webp"
                 alt="Team strategy session"
                 className="w-full h-full object-cover"
                 loading="lazy"
@@ -380,7 +380,7 @@ export default function AboutPage() {
             </div>
             <div className="ab-img rounded-2xl overflow-hidden h-56 sm:h-72 relative" style={{ opacity: 0 }}>
               <img
-                src="/generated_image/lone figure moving a single glowing piece across a dark.jpeg"
+                src="/generated_image/webp/lone-figure-moving-a-single-glowing-piece-across-a-dark.webp"
                 alt="Campaign planning"
                 className="w-full h-full object-cover"
                 loading="lazy"
@@ -392,7 +392,7 @@ export default function AboutPage() {
             </div>
             <div className="ab-img rounded-2xl overflow-hidden h-56 sm:h-72 relative" style={{ opacity: 0 }}>
               <img
-                src="/generated_image/tiny person standing at the base of a single enormous.jpeg"
+                src="/generated_image/webp/tiny-person-standing-at-the-base-of-a-single-enormous.webp"
                 alt="Data analytics"
                 className="w-full h-full object-cover"
                 loading="lazy"
@@ -404,7 +404,7 @@ export default function AboutPage() {
             </div>
             <div className="ab-img sm:col-span-2 rounded-2xl overflow-hidden h-56 sm:h-72 relative" style={{ opacity: 0 }}>
               <img
-                src="/generated_image/aerial view of a single lit room inside a dark stone.jpeg"
+                src="/generated_image/webp/aerial-view-of-a-single-lit-room-inside-a-dark-stone.webp"
                 alt="Modern workspace"
                 className="w-full h-full object-cover"
                 loading="lazy"

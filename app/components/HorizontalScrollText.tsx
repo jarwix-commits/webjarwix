@@ -8,7 +8,7 @@ import { SplitText } from "gsap/SplitText";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
-const ACCENT_WORDS = new Set(["last.", "design,", "data."]);
+const ACCENT_WORDS = new Set(["design", "data."]);
 
 export default function HorizontalScrollText() {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -27,7 +27,7 @@ export default function HorizontalScrollText() {
 
       const split = new SplitText(text, { type: "chars,words" });
 
-      // Color accent words — chars inherit via CSS cascade
+      // Color accent words
       split.words.forEach((word) => {
         const el = word as HTMLElement;
         if (ACCENT_WORDS.has(el.textContent?.trim() ?? "")) {
@@ -35,19 +35,19 @@ export default function HorizontalScrollText() {
         }
       });
 
-      // Main horizontal scroll — pins wrapper, scrubs text left
+      // Main horizontal scroll
       const scrollTween = gsap.to(text, {
         xPercent: -100,
         ease: "none",
         scrollTrigger: {
           trigger: wrapper,
           pin: true,
-          end: "+=4500px",
+          end: "+=3000px",
           scrub: 1,
         },
       });
 
-      // Each char tumbles in from a random Y + rotation as it enters viewport
+      // Each char tumbles in
       split.chars.forEach((char) => {
         gsap.from(char as HTMLElement, {
           yPercent: gsap.utils.random(-200, 200),
@@ -98,7 +98,7 @@ export default function HorizontalScrollText() {
             paddingRight: "20vw",
           }}
         >
-          Brands built to last. Growth by design, by data.
+          Growth by design and data.
         </p>
       </div>
     </div>

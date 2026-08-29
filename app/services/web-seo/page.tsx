@@ -13,7 +13,7 @@ const data = {
   description:
     "We design and develop high-performance websites that convert visitors into customers, then optimise them to rank on page one. Every site we build is fast, accessible, and engineered for leads.",
   iconName: "global" as const,
-  heroImage: "/generated_image/single glowing wireframe structure rising from dark ocean, one tiny figure beside it, amber light, vast empty sky, cinematic aerial.jpeg",
+  heroImage: "/generated_image/webp/single-glowing-wireframe-structure-rising-from-dark-ocean-one-tiny-figure-beside-it-amber-light-vast-empty-sky-cinematic-aerial.webp",
   color: "#FF5A1F",
   what: [
     {

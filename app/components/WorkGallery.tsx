@@ -10,21 +10,21 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 // 3×3 grid — index 4 (center) is the featured zoom card
 const cells = [
-  { src: "/generated_image/A solitary, glowing data sphere, filled with a tiny, abstract figure, drifts in a pitch-black void. The sphere emanates a powerful amber light. The image is clean and free of clutter. Sci-fi concept art.jpeg", label: "Analytics" },
-  { src: "/generated_image/lone figure holding single glowing megaphone, dark background, amber beam of light, minimal.jpeg", label: "Digital Campaigns" },
-  { src: "/generated_image/three figures around one lit table on cliff top, dark sky, amber glow, minimal.jpeg", label: "Team Strategy" },
-  { src: "/generated_image/single glowing letterform carved in dark stone wall, amber backlight, vast empty space.jpeg", label: "Brand Design" },
+  { src: "/generated_image/webp/data-sphere.webp", label: "Analytics" },
+  { src: "/generated_image/webp/lone-figure-holding-single-glowing-megaphone-dark-background-amber-beam-of-light-minimal.webp", label: "Digital Campaigns" },
+  { src: "/generated_image/webp/three-figures-around-one-lit-table-on-cliff-top-dark-sky-amber-glow-minimal.webp", label: "Team Strategy" },
+  { src: "/generated_image/webp/single-glowing-letterform-carved-in-dark-stone-wall-amber-backlight-vast-empty-space.webp", label: "Brand Design" },
   // ── CENTER FEATURED ──
   { 
-    src: "/generated_image/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial..jpg", 
-    fgSrc: "/generated_image/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial Topaz Gigapixel.png",
+    src: "/generated_image/webp/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial.webp", 
+    fgSrc: "/generated_image/webp/lone-engineer-on-dark-hilltop-single-massive-glowing-machine-rising-behind-them-amber-and-gold-light-epic-scale-vast-sky-isometric-aerial-Topaz-Gigapixel.webp",
     label: "Growth Engine", 
     featured: true 
   },
-  { src: "/generated_image/lone figure at single illuminated war table in dark room, amber light, deep shadows.jpeg", label: "Campaign Planning" },
-  { src: "/generated_image/single robot hand reaching toward one point of amber light in dark void, minimal.jpeg", label: "AI Automation" },
-  { src: "/generated_image/tiny person floating in dark galaxy of sparse amber light particles, minimal, vast space.jpeg", label: "Data & Insights" },
-  { src: "/generated_image/artist standing before single enormous blank canvas glowing amber, dark studio, minimal.jpeg", label: "Creative Direction" },
+  { src: "/generated_image/webp/lone-figure-at-single-illuminated-war-table-in-dark-room-amber-light-deep-shadows.webp", label: "Campaign Planning" },
+  { src: "/generated_image/webp/single-robot-hand-reaching-toward-one-point-of-amber-light-in-dark-void-minimal.webp", label: "AI Automation" },
+  { src: "/generated_image/webp/tiny-person-floating-in-dark-galaxy-of-sparse-amber-light-particles-minimal-vast-space.webp", label: "Data & Insights" },
+  { src: "/generated_image/webp/artist-standing-before-single-enormous-blank-canvas-glowing-amber-dark-studio-minimal.webp", label: "Creative Direction" },
 ];
 
 export default function WorkGallery() {

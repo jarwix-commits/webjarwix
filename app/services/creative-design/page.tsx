@@ -13,7 +13,7 @@ const data = {
   description:
     "We create brand identities and visual systems that make ambitious businesses impossible to ignore — from logo and style guide through to motion graphics, social creatives, and pitch decks.",
   iconName: "pen-nib" as const,
-  heroImage: "/generated_image/artist floating in dark void holding single glowing color palette, amber light, minimal composition, vast empty space.jpeg",
+  heroImage: "/generated_image/webp/artist-floating-in-dark-void-holding-single-glowing-color-palette-amber-light-minimal-composition-vast-empty-space.webp",
   color: "#FF5A1F",
   what: [
     {

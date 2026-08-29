@@ -37,7 +37,7 @@ const services = [
     ],
     stat: { value: "3.2×", label: "Average ROAS improvement" },
     image:
-      "/generated_image/lone marketer on dark floating island, single tablet glowing amber, vast dark space, one beam of light upward, isometric aerial, minimal.jpeg",
+      "/generated_image/webp/lone-marketer-on-dark-floating-island-single-tablet-glowing-amber-vast-dark-space-one-beam-of-light-upward-isometric-aerial-minimal.webp",
   },
   {
     number: "02",
@@ -56,7 +56,7 @@ const services = [
     ],
     stat: { value: "↑220%", label: "Average organic traffic growth" },
     image:
-      "/generated_image/single glowing wireframe structure rising from dark ocean, one tiny figure beside it, amber light, vast empty sky, cinematic aerial.jpeg",
+      "/generated_image/webp/single-glowing-wireframe-structure-rising-from-dark-ocean-one-tiny-figure-beside-it-amber-light-vast-empty-sky-cinematic-aerial.webp",
   },
   {
     number: "03",
@@ -75,7 +75,7 @@ const services = [
     ],
     stat: { value: "100+", label: "Brands designed & launched" },
     image:
-      "/generated_image/artist standing before single enormous blank canvas glowing amber, dark studio, minimal.jpeg",
+      "/generated_image/webp/artist-standing-before-single-enormous-blank-canvas-glowing-amber-dark-studio-minimal.webp",
   },
   {
     number: "04",
@@ -94,7 +94,7 @@ const services = [
     ],
     stat: { value: "↓68%", label: "Reduction in manual work hours" },
     image:
-      "/generated_image/lone robotic arm emerging from dark void, single glowing amber.jpeg",
+      "/generated_image/webp/lone-robotic-arm-emerging-from-dark-void-single-glowing-amber.webp",
   },
 ];
 
@@ -108,7 +108,7 @@ export default function ServicesPage() {
         {/* Full-bleed background image for the Services index page */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/generated_image/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial..jpg"
+            src="/generated_image/webp/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial.webp"
             alt="Growth Services"
             className="w-full h-full object-cover object-center"
             style={{ filter: "brightness(0.7) saturate(0.8)" }}

@@ -220,7 +220,7 @@ export default function About() {
           <div className="about-images grid grid-cols-1 sm:grid-cols-3 gap-3 mb-10 sm:mb-14">
             <div className="about-img sm:col-span-2 rounded-2xl overflow-hidden h-52 sm:h-64 relative" style={{ opacity: 0 }}>
               <img
-                src="/generated_image/small team of three figures huddled around a single glowing.jpeg"
+                src="/generated_image/webp/small-team-of-three-figures-huddled-around-a-single-glowing.webp"
                 alt="Team working"
                 className="w-full h-full object-cover"
                 loading="lazy"
@@ -229,7 +229,7 @@ export default function About() {
             </div>
             <div className="about-img sm:col-span-1 rounded-2xl overflow-hidden h-52 sm:h-64 relative" style={{ opacity: 0 }}>
               <img
-                src="/generated_image/two figures standing in front of a single illuminated.jpeg"
+                src="/generated_image/webp/two-figures-standing-in-front-of-a-single-illuminated.webp"
                 alt="Strategy session"
                 className="w-full h-full object-cover"
                 loading="lazy"

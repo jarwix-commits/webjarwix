@@ -13,7 +13,7 @@ const data = {
   description:
     "We map your business processes and replace manual, repetitive work with intelligent systems — CRM workflows, AI agents, WhatsApp automation, and end-to-end hyper-automation that compounds efficiency over time.",
   iconName: "robot" as const,
-  heroImage: "/generated_image/lone engineer in dark control tower, single holographic display glowing amber, dark city below, minimal, cinematic aerial.jpeg",
+  heroImage: "/generated_image/webp/lone-engineer-in-dark-control-tower-single-holographic-display-glowing-amber-dark-city-below-minimal-cinematic-aerial.webp",
   color: "#FF5A1F",
   what: [
     {

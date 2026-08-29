@@ -115,7 +115,7 @@ export default function Process() {
         {/* Background Image */}
         <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
           <img
-            src="/generated_image/lone figure standing on a dark hilltop holding a single.jpeg"
+            src="/generated_image/webp/lone-figure-standing-on-a-dark-hilltop-holding-a-single.webp"
             alt="Process Background"
             className="w-full h-full object-cover"
             loading="lazy"

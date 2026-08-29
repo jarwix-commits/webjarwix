@@ -172,11 +172,12 @@ export default function BentoGallery() {
             style={{ opacity: 0 }}
           >
             <Image
-              src="/generated_image/lone figure standing on a dark floating rock island in deep space, holding a glowing tablet,.jpeg"
+              src="/generated_image/webp/lone-figure-standing-on-a-dark-floating-rock-island-in-deep-space-holding-a-glowing-tablet.webp"
               alt="Digital Marketing"
               fill
               className="object-cover"
               sizes="(max-width: 640px) 100vw, 50vw"
+              priority
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-black/10 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
@@ -197,7 +198,7 @@ export default function BentoGallery() {
             style={{ opacity: 0 }}
           >
             <Image
-              src="/generated_image/lone robotic arm emerging from dark void, single glowing amber.jpeg"
+              src="/generated_image/webp/lone-robotic-arm-emerging-from-dark-void-single-glowing-amber.webp"
               alt="Automation & AI"
               fill
               className="object-cover"
@@ -222,7 +223,7 @@ export default function BentoGallery() {
             style={{ opacity: 0 }}
           >
             <Image
-              src="/generated_image/single glowing wireframe structure rising from dark ocean, one tiny figure beside it, amber light, vast empty sky, cinematic aerial.jpeg"
+              src="/generated_image/webp/single-glowing-wireframe-structure-rising-from-dark-ocean-one-tiny-figure-beside-it-amber-light-vast-empty-sky-cinematic-aerial.webp"
               alt="Web & SEO"
               fill
               className="object-cover"
@@ -247,7 +248,7 @@ export default function BentoGallery() {
             style={{ opacity: 0 }}
           >
             <Image
-              src="/generated_image/artist standing before single enormous blank canvas glowing amber, dark studio, minimal.jpeg"
+              src="/generated_image/webp/artist-standing-before-single-enormous-blank-canvas-glowing-amber-dark-studio-minimal.webp"
               alt="Creative Design"
               fill
               className="object-cover"

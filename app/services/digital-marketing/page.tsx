@@ -13,7 +13,7 @@ const data = {
   description:
     "We run AI-powered campaigns across every major channel — social, search, email, and messaging — designed to generate leads, reduce cost-per-acquisition, and compound results over time.",
   iconName: "megaphone" as const,
-  heroImage: "/generated_image/lone figure standing on a dark floating rock island in deep space, holding a glowing tablet,.jpeg",
+  heroImage: "/generated_image/webp/lone-figure-standing-on-a-dark-floating-rock-island-in-deep-space-holding-a-glowing-tablet.webp",
   color: "#FF5A1F",
   what: [
     {

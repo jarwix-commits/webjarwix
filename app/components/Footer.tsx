@@ -90,7 +90,7 @@ export default function Footer() {
       className="relative bg-black px-4 sm:px-6 md:px-8 pt-16 sm:pt-20 pb-8"
       style={{ borderTop: "1px solid rgba(255,245,240,0.06)" }}
     >
-      <div className="max-w-7xl mx-auto">
+      <div className="w-full">
         {/* Main footer grid */}
         <div className="footer-grid grid grid-cols-2 md:grid-cols-5 gap-10 md:gap-8 mb-14">
           {/* Brand col */}

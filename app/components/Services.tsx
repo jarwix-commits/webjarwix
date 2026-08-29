@@ -160,7 +160,7 @@ export default function Services() {
             style={{ opacity: 0 }}
           >
             <img
-              src="/generated_image/tiny figure seated at a single glowing screen on a dark.jpeg"
+              src="/generated_image/webp/tiny-figure-seated-at-a-single-glowing-screen-on-a-dark.webp"
               alt="Growth analytics"
               className="absolute inset-0 w-full h-full object-cover"
               loading="lazy"
