@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "About Us — Jarwix",
   description:
-    "Learn about Jarwix, an AI-powered growth agency built for ambitious businesses across the US, UK, and India. Discover our mission, values, and journey.",
+    "Know more about Jarwix, an AI-powered growth agency built for ambitious businesses across the US, UK, and India. Discover our mission, values, and journey.",
 };
 
 export default function AboutLayout({ children }: { children: React.ReactNode }) {
