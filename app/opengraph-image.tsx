@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
- 
-export const runtime = 'edge';
- 
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 export const alt = 'Jarwix — AI-Powered Growth Agency';
 export const size = {
   width: 1200,
@@ -11,13 +11,15 @@ export const size = {
 export const contentType = 'image/png';
  
 export default async function Image() {
-  const fontData = await fetch(
-    new URL('../public/Hanson-Bold.ttf', import.meta.url)
-  ).then((res) => res.arrayBuffer());
+  const fontData = await readFile(
+    join(process.cwd(), 'public/Hanson-Bold.ttf')
+  );
 
-  const logoData = await fetch(
-    new URL('../public/logo.png', import.meta.url)
-  ).then((res) => res.arrayBuffer());
+  const logoBase64 = await readFile(
+    join(process.cwd(), 'public/logo.png'),
+    'base64'
+  );
+  const logoSrc = `data:image/png;base64,${logoBase64}`;
 
   return new ImageResponse(
     (
@@ -54,8 +56,7 @@ export default async function Image() {
             marginBottom: '50px',
           }}
         >
-          {/* @ts-ignore */}
-          <img src={logoData} alt="Jarwix" style={{ width: 423, height: 82 }} />
+          <img src={logoSrc} alt="Jarwix" style={{ width: 423, height: 82 }} />
         </div>
 
         <div
