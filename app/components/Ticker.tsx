@@ -3,39 +3,23 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 
 gsap.registerPlugin(useGSAP);
-
-const items = [
-  "Digital Marketing",
-  "★",
-  "Web & SEO",
-  "★",
-  "Creative Design",
-  "★",
-  "Automation & AI",
-  "★",
-  "Growth Strategy",
-  "★",
-  "Brand Identity",
-  "★",
-  "Performance Ads",
-  "★",
-  "CRM Automation",
-  "★",
-];
 
 interface TickerProps {
   /** "left" = left-to-right scroll, "right" = right-to-left (default) */
   direction?: "left" | "right";
   speed?: number; // seconds for one full loop
   accent?: boolean; // orange background variant
+  items?: string[];
 }
 
 export default function Ticker({
   direction = "right",
-  speed = 28,
+  speed = DEFAULT_SECTIONS["home.ticker"].speed,
   accent = false,
+  items = DEFAULT_SECTIONS["home.ticker"].items,
 }: TickerProps) {
   const trackRef = useRef<HTMLDivElement>(null);
 

@@ -7,11 +7,16 @@ import {
   RiRobotLine,
   RiArrowRightLine,
   RiCheckLine,
+  type RemixiconComponentType,
 } from "@remixicon/react";
 import ServicesHero from "./ServicesHero";
 import AnimatedServiceHeading from "./AnimatedServiceHeading";
 import AnimatedServiceImage from "./AnimatedServiceImage";
 import AuditModalTrigger from "../components/AuditModalTrigger";
+import { getServices, getSiteSection } from "@/lib/cms";
+import type { ServiceIconName } from "@/lib/cms-schemas";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Services — Jarwix",
@@ -19,130 +24,60 @@ export const metadata: Metadata = {
     "AI-powered growth services: digital marketing, web & SEO, creative design, and automation & AI. Built for ambitious brands in the US, UK, and India.",
 };
 
-const services = [
-  {
-    number: "01",
-    title: "Digital Marketing & Advertising",
-    tagline: "Performance-led. Results-obsessed.",
-    description:
-      "AI-powered campaigns across every major channel — social, search, email, and messaging — built to generate leads, reduce cost-per-acquisition, and compound results over time.",
-    icon: RiMegaphoneLine,
-    href: "/services/digital-marketing",
-    offerings: [
-      "Social media strategy & management",
-      "Meta, Google & YouTube ads",
-      "Email & WhatsApp automation",
-      "Remarketing & retargeting",
-      "Analytics & reporting",
-    ],
-    stat: { value: "3.2×", label: "Average ROAS improvement" },
-    image:
-      "/generated_image/webp/lone-marketer-on-dark-floating-island-single-tablet-glowing-amber-vast-dark-space-one-beam-of-light-upward-isometric-aerial-minimal.webp",
-  },
-  {
-    number: "02",
-    title: "Web & SEO Solutions",
-    tagline: "Built for speed, trust, and conversions.",
-    description:
-      "High-performance websites and deep SEO strategies that turn traffic into revenue. We build sites that rank, load fast, and convert visitors into customers.",
-    icon: RiGlobalLine,
-    href: "/services/web-seo",
-    offerings: [
-      "Website design & development",
-      "Local & technical SEO audits",
-      "Conversion rate optimisation",
-      "Landing pages & sales funnels",
-      "Core Web Vitals optimisation",
-    ],
-    stat: { value: "↑220%", label: "Average organic traffic growth" },
-    image:
-      "/generated_image/webp/single-glowing-wireframe-structure-rising-from-dark-ocean-one-tiny-figure-beside-it-amber-light-vast-empty-sky-cinematic-aerial.webp",
-  },
-  {
-    number: "03",
-    title: "Creative & Brand Design",
-    tagline: "Brands impossible to ignore.",
-    description:
-      "Strategic design that builds recognition and trust. From logo and identity systems to motion graphics and social content, we make your brand unforgettable.",
-    icon: RiPenNibLine,
-    href: "/services/creative-design",
-    offerings: [
-      "Logo & visual identity",
-      "Brand strategy & style guides",
-      "Social media graphics",
-      "Motion graphics & reels",
-      "Pitch decks & presentations",
-    ],
-    stat: { value: "100+", label: "Brands designed & launched" },
-    image:
-      "/generated_image/webp/artist-standing-before-single-enormous-blank-canvas-glowing-amber-dark-studio-minimal.webp",
-  },
-  {
-    number: "04",
-    title: "Automation & AI Integration",
-    tagline: "Systems that run 24/7 so you don't have to.",
-    description:
-      "Streamline operations and eliminate manual work with intelligent automations. From CRM workflows to AI agents, we build growth infrastructure that scales.",
-    icon: RiRobotLine,
-    href: "/services/automation-ai",
-    offerings: [
-      "CRM & workflow automation",
-      "AI agents for content & outreach",
-      "WhatsApp broadcast automation",
-      "Process mapping & hyper-automation",
-      "Custom AI integrations",
-    ],
-    stat: { value: "↓68%", label: "Reduction in manual work hours" },
-    image:
-      "/generated_image/webp/lone-robotic-arm-emerging-from-dark-void-single-glowing-amber.webp",
-  },
-];
+const ICON_MAP: Record<ServiceIconName, RemixiconComponentType> = {
+  megaphone: RiMegaphoneLine,
+  global: RiGlobalLine,
+  "pen-nib": RiPenNibLine,
+  robot: RiRobotLine,
+};
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const [heroData, services] = await Promise.all([
+    getSiteSection("services.hero"),
+    getServices(),
+  ]);
+  const totalCount = String(services.length).padStart(2, "0");
+
   return (
     <div className="bg-black min-h-screen">
-
       {/* ── Hero ───────────────────────────────────────────────────── */}
       <section className="relative min-h-[60vh] flex flex-col justify-end px-4 sm:px-8 md:px-12 pb-16 sm:pb-24 pt-32 sm:pt-40 overflow-hidden">
-        
-        {/* Full-bleed background image for the Services index page */}
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/generated_image/webp/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial.webp"
+            src={heroData.heroImage}
             alt="Growth Services"
             className="w-full h-full object-cover object-center"
             style={{ filter: "brightness(0.7) saturate(0.8)" }}
             loading="eager"
           />
-          {/* Left-heavy dark overlay — keeps text readable, reveals image right */}
           <div
             className="absolute inset-0"
             style={{
-              background: "linear-gradient(to right, rgba(14,14,14,0.98) 0%, rgba(14,14,14,0.92) 30%, rgba(14,14,14,0.65) 60%, rgba(14,14,14,0.2) 100%)",
+              background:
+                "linear-gradient(to right, rgba(14,14,14,0.98) 0%, rgba(14,14,14,0.92) 30%, rgba(14,14,14,0.65) 60%, rgba(14,14,14,0.2) 100%)",
             }}
           />
-          {/* Top + bottom fades */}
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black" />
         </div>
 
         <div className="bg-noise absolute inset-0 opacity-[0.08] pointer-events-none mix-blend-overlay" />
 
-        <ServicesHero />
+        <ServicesHero data={heroData} />
       </section>
 
       {/* ── Service Sections ───────────────────────────────────────── */}
       {services.map((service, i) => {
-        const Icon = service.icon;
+        const Icon = ICON_MAP[service.iconName] ?? RiMegaphoneLine;
         const isEven = i % 2 === 0;
+        const href = `/services/${service.slug}`;
 
         return (
           <section
-            key={service.number}
+            key={service.slug}
             className="py-16 sm:py-24 px-4 sm:px-8 md:px-12 border-t"
             style={{ borderColor: "rgba(255,245,240,0.06)" }}
           >
             <div className="max-w-7xl mx-auto">
-
               {/* Service header row */}
               <div className="flex items-start justify-between mb-10 sm:mb-14 gap-4">
                 <div className="flex items-center gap-4">
@@ -159,11 +94,11 @@ export default function ServicesPage() {
                     className="text-xs font-medium tracking-[0.1em]"
                     style={{ color: "rgba(255,245,240,0.3)" }}
                   >
-                    {service.number} / 04
+                    {service.number} / {totalCount}
                   </span>
                 </div>
                 <Link
-                  href={service.href}
+                  href={href}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold transition-all duration-200 hover:gap-2.5 shrink-0"
                   style={{ color: "#FF5A1F" }}
                 >
@@ -232,22 +167,21 @@ export default function ServicesPage() {
                           WebkitTextFillColor: "transparent",
                         }}
                       >
-                        {service.stat.value}
+                        {service.overviewStat.value}
                       </p>
                       <p
                         className="text-[10px] uppercase tracking-wider font-semibold"
                         style={{ color: "rgba(255,245,240,0.4)" }}
                       >
-                        {service.stat.label}
+                        {service.overviewStat.label}
                       </p>
                     </div>
                     <Link
-                      href={service.href}
+                      href={href}
                       className="inline-flex items-center gap-2 rounded-full pl-5 pr-2 py-2 text-xs font-semibold transition-all duration-300 hover:gap-3"
                       style={{
                         background: "linear-gradient(120deg, #0E0E0E, #FF5A1F)",
                         color: "#FFF5F0",
-                        
                       }}
                     >
                       Explore service
@@ -263,7 +197,7 @@ export default function ServicesPage() {
 
                 {/* Animated Image Component */}
                 <AnimatedServiceImage
-                  src={service.image}
+                  src={service.cardImage}
                   alt={service.title}
                   number={service.number}
                 />
@@ -300,7 +234,7 @@ export default function ServicesPage() {
               className="text-sm sm:text-base max-w-xl mx-auto mb-10 leading-relaxed"
               style={{ color: "rgba(255,245,240,0.5)" }}
             >
-              In 30 minutes we'll map your biggest growth opportunities across all
+              In 30 minutes we&apos;ll map your biggest growth opportunities across all
               four service pillars — no commitment required.
             </p>
             <AuditModalTrigger
@@ -308,13 +242,11 @@ export default function ServicesPage() {
               style={{
                 background: "linear-gradient(120deg, #0E0E0E, #FF5A1F)",
                 color: "#FFF5F0",
-                
               }}
             />
           </div>
         </div>
       </section>
-
     </div>
   );
 }

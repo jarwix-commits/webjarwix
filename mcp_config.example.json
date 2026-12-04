@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "jarwix-cms-http": {
+      "url": "https://your-site.netlify.app/api/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_MCP_API_KEY"
+      }
+    },
+    "jarwix-cms-local": {
+      "command": "node",
+      "args": ["/Users/rutvik/Documents/code/test/webjarwix/scripts/mcp-stdio.mjs"],
+      "env": {
+        "DATABASE_URL": "postgresql://...",
+        "NEXT_PUBLIC_SITE_URL": "http://localhost:3050",
+        "MCP_API_KEY": "YOUR_MCP_API_KEY"
+      }
+    }
+  }
+}

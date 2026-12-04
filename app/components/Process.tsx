@@ -1,40 +1,20 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const steps = [
-  {
-    number: "01",
-    title: "Discovery & Strategy",
-    body: "We analyze your business goals, audience, and competition to create a custom roadmap tailored to your market.",
-    tags: ["Competitor analysis", "Audience research", "Custom roadmap"],
-  },
-  {
-    number: "02",
-    title: "Design & Development",
-    body: "Crafting high-impact campaigns or functional websites and automations with precision engineering.",
-    tags: ["Brand-aligned design", "Campaign creation", "System architecture"],
-  },
-  {
-    number: "03",
-    title: "Launch & Optimize",
-    body: "Deploying solutions and continuously refining for maximum performance across every touchpoint.",
-    tags: ["A/B testing", "Performance tuning", "Real-time monitoring"],
-  },
-  {
-    number: "04",
-    title: "Analyze & Scale",
-    body: "Detailed reporting to scale successful strategies. Build, test, learn, repeat.",
-    tags: ["Growth dashboards", "Scaling playbooks", "Retro & iteration"],
-  },
-];
-
-export default function Process() {
+export default function Process({
+  data = DEFAULT_SECTIONS["home.process"],
+}: {
+  data?: SiteSectionMap["home.process"];
+}) {
+  const { steps } = data;
   const sectionRef = useRef<HTMLElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -115,7 +95,7 @@ export default function Process() {
         {/* Background Image */}
         <div className="absolute inset-0 z-0 pointer-events-none opacity-40">
           <img
-            src="/generated_image/webp/lone-figure-standing-on-a-dark-hilltop-holding-a-single.webp"
+            src={data.backgroundImage}
             alt="Process Background"
             className="w-full h-full object-cover"
             loading="lazy"
@@ -130,14 +110,14 @@ export default function Process() {
             className="process-label text-[10px] tracking-[0.22em] uppercase font-semibold mb-3"
             style={{ color: "#FF5A1F" }}
           >
-            How we work
+            {data.label}
           </p>
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <h2
               className="process-heading text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-7xl leading-[0.88]"
               style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
             >
-              {["Proven", "methodology.", "Sprint speed."].map((word, i) => (
+              {data.headingWords.map((word, i) => (
                 <span key={i} className="block">
                   {word}
                 </span>
@@ -147,7 +127,7 @@ export default function Process() {
               className="text-[11px] shrink-0 sm:mb-1 hidden sm:block"
               style={{ color: "rgba(255,245,240,0.25)", letterSpacing: "0.1em" }}
             >
-              scroll to explore →
+              {data.helperText}
             </p>
           </div>
         </div>
@@ -201,7 +181,7 @@ export default function Process() {
                     className="text-[10px] tracking-[0.22em] uppercase font-semibold"
                     style={{ color: "rgba(255,90,31,0.65)" }}
                   >
-                    {step.number} / 04
+                    {step.number} / {String(steps.length).padStart(2, "0")}
                   </span>
                   <div className="flex gap-1.5 items-center">
                     {steps.map((_, j) => (

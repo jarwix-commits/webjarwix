@@ -10,34 +10,44 @@ import {
   RiTwitterXLine,
   RiYoutubeLine,
   RiFacebookLine,
+  RiArrowRightLine,
+  type RemixiconComponentType,
 } from "@remixicon/react";
 import Link from "next/link";
+import { DEFAULT_SECTIONS, DEFAULT_SERVICES } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const navLinks = [
   { label: "Services", href: "/services" },
   { label: "Portfolio", href: "/portfolio" },
+  { label: "Blog", href: "/blog" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
 
-const serviceLinks = [
-  { label: "Digital Marketing", href: "/services/digital-marketing" },
-  { label: "Web & SEO Solutions", href: "/services/web-seo" },
-  { label: "Creative & Design", href: "/services/creative-design" },
-  { label: "Automation & AI", href: "/services/automation-ai" },
-];
+const defaultServiceLinks = DEFAULT_SERVICES.map((s) => ({
+  label: s.title,
+  href: `/services/${s.slug}`,
+}));
 
-const socialLinks = [
-  { label: "Instagram", icon: RiInstagramLine, href: "https://www.instagram.com/_jarwix_" },
-  { label: "LinkedIn", icon: RiLinkedinBoxLine, href: "https://www.linkedin.com/company/jarwix/" },
-  { label: "X (Twitter)", icon: RiTwitterXLine, href: "https://x.com/InfoJarwix" },
-  { label: "YouTube", icon: RiYoutubeLine, href: "https://youtube.com/@jarwix-info" },
-  { label: "Facebook", icon: RiFacebookLine, href: "https://www.facebook.com/jarwix" },
-];
+const SOCIAL_ICON_MAP: Record<string, RemixiconComponentType> = {
+  Instagram: RiInstagramLine,
+  LinkedIn: RiLinkedinBoxLine,
+  X: RiTwitterXLine,
+  "X (Twitter)": RiTwitterXLine,
+  YouTube: RiYoutubeLine,
+  Facebook: RiFacebookLine,
+};
 
-export default function Footer() {
+export default function Footer({
+  data = DEFAULT_SECTIONS["site.footer"],
+  serviceLinks = defaultServiceLinks,
+}: {
+  data?: SiteSectionMap["site.footer"];
+  serviceLinks?: { label: string; href: string }[];
+}) {
   const footerRef = useRef<HTMLElement>(null);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -102,14 +112,13 @@ export default function Footer() {
               className="text-xs leading-relaxed mb-5"
               style={{ color: "rgba(255,245,240,0.4)" }}
             >
-              Helping businesses grow through innovative digital solutions and
-              strategic marketing.
+              {data.description}
             </p>
             <p
               className="text-[10px] tracking-[0.12em] uppercase font-semibold mb-8"
               style={{ color: "#FF5A1F" }}
             >
-              Elevate With AI. ™
+              {data.tagline}
             </p>
 
             {/* Newsletter */}
@@ -211,7 +220,9 @@ export default function Footer() {
               Follow us
             </p>
             <ul className="space-y-2.5">
-              {socialLinks.map(({ label, icon: Icon, href }) => (
+              {data.socials.map(({ label, href }) => {
+                const Icon = SOCIAL_ICON_MAP[label] ?? RiArrowRightLine;
+                return (
                 <li key={label}>
                   <a
                     href={href}
@@ -230,7 +241,8 @@ export default function Footer() {
                     {label}
                   </a>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </div>
         </div>
@@ -244,14 +256,14 @@ export default function Footer() {
             className="text-[11px]"
             style={{ color: "rgba(255,245,240,0.3)" }}
           >
-            © 2026 Jarwix. All rights reserved.
+            {data.copyright}
           </p>
           <div className="flex items-center gap-5">
-            {["Privacy Policy", "Terms of Service", "Cookie Policy"].map(
+            {data.policies.map(
               (policy) => (
-                <a
-                  key={policy}
-                  href="/"
+                <Link
+                  key={policy.label}
+                  href={policy.href}
                   className="text-[11px] transition-colors duration-200"
                   style={{ color: "rgba(255,245,240,0.3)" }}
                   onMouseEnter={(e) =>
@@ -261,8 +273,8 @@ export default function Footer() {
                     (e.currentTarget.style.color = "rgba(255,245,240,0.3)")
                   }
                 >
-                    {policy}
-                  </a>
+                    {policy.label}
+                  </Link>
               )
             )}
           </div>

@@ -5,6 +5,8 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RiArrowRightLine } from "@remixicon/react";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -79,7 +81,11 @@ function makeShape(type: number, size = 120): HTMLCanvasElement {
   return c;
 }
 
-export default function ParticleVortex() {
+export default function ParticleVortex({
+  data = DEFAULT_SECTIONS["home.audit"],
+}: {
+  data?: SiteSectionMap["home.audit"];
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef  = useRef<HTMLCanvasElement>(null);
 
@@ -191,7 +197,7 @@ export default function ParticleVortex() {
         >
           <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#FF5A1F" }} />
           <span className="text-[10px] sm:text-xs font-semibold tracking-[0.18em] uppercase" style={{ color: "#FF5A1F" }}>
-            $120 value — Free
+            {data.badge}
           </span>
         </div>
 
@@ -200,7 +206,7 @@ export default function ParticleVortex() {
           className="audit-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl max-w-4xl mx-auto leading-[0.88] mb-6"
           style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
         >
-          {["Claim Your", "Free Growth", "Audit."].map((line, i) => (
+          {data.headingLines.map((line, i) => (
             <span key={i} className="block" style={{ opacity: 0 }}>{line}</span>
           ))}
         </h2>
@@ -210,8 +216,7 @@ export default function ParticleVortex() {
           className="audit-sub text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-10"
           style={{ color: "rgba(255,245,240,0.6)", opacity: 0 }}
         >
-          Get a 30-minute strategy sprint with our senior consultants to map
-          the quick wins and long-term growth plays tailored to your brand.
+          {data.description}
         </p>
 
         {/* CTA buttons */}
@@ -222,7 +227,7 @@ export default function ParticleVortex() {
             className="group inline-flex items-center gap-3 rounded-full pl-6 pr-1.5 py-1.5 font-semibold text-sm transition-all duration-300 hover:gap-4"
             style={{ background: "linear-gradient(120deg, #0E0E0E, #FF5A1F)", color: "#FFF5F0" }}
           >
-            Claim Free Audit
+            {data.ctaLabel}
             <span
               className="flex items-center justify-center w-9 h-9 rounded-full transition-transform duration-300 group-hover:scale-110"
               style={{ background: "rgba(0,0,0,0.15)" }}
@@ -231,7 +236,7 @@ export default function ParticleVortex() {
             </span>
           </a>
           <a
-            href="https://calendly.com"
+            href={data.scheduleUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="text-sm font-medium transition-colors duration-200"
@@ -239,7 +244,7 @@ export default function ParticleVortex() {
             onMouseEnter={(e) => (e.currentTarget.style.color = "#FFF5F0")}
             onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,245,240,0.5)")}
           >
-            Or schedule a meeting →
+            {data.scheduleLabel}
           </a>
         </div>
 

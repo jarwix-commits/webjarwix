@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Flip } from "gsap/Flip";
 import Image from "next/image";
+import Link from "next/link";
 import {
   RiMegaphoneLine,
   RiGlobalLine,
@@ -13,10 +14,16 @@ import {
   RiRobotLine,
   RiArrowRightLine,
 } from "@remixicon/react";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, Flip);
 
-export default function BentoGallery() {
+export default function BentoGallery({
+  data = DEFAULT_SECTIONS["home.bento"],
+}: {
+  data?: SiteSectionMap["home.bento"];
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
@@ -110,13 +117,13 @@ export default function BentoGallery() {
         {/* Heading */}
         <div className="bg-heading mb-8 sm:mb-10">
           <p className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-3" style={{ color: accent }}>
-            Everything we build
+            {data.label}
           </p>
           <h2
             className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl leading-[0.88]"
             style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
           >
-            {["Growth.", "By design.", "By data."].map((word, i) => (
+            {data.headingWords.map((word, i) => (
               <span key={i} className="bg-heading-word block" style={{ opacity: 0 }}>
                 {word}
               </span>
@@ -142,11 +149,11 @@ export default function BentoGallery() {
             style={{ background: card, border, opacity: 0 }}
           >
             <span className="text-[10px] tracking-widest uppercase font-semibold" style={{ color: "rgba(255,90,31,0.5)" }}>
-              Approach
+              {data.approachTag}
             </span>
             <div>
-              <p className="text-lg sm:text-xl font-bold leading-tight mb-1" style={statGrad}>AI-First Strategy</p>
-              <p className="text-[10px]" style={{ color: "rgba(255,245,240,0.45)" }}>Built for results</p>
+              <p className="text-lg sm:text-xl font-bold leading-tight mb-1" style={statGrad}>{data.approachTitle}</p>
+              <p className="text-[10px]" style={{ color: "rgba(255,245,240,0.45)" }}>{data.approachSubtitle}</p>
             </div>
           </div>
 
@@ -157,11 +164,11 @@ export default function BentoGallery() {
             style={{ background: card, border, opacity: 0 }}
           >
             <span className="text-[10px] tracking-widest uppercase font-semibold" style={{ color: "rgba(255,90,31,0.5)" }}>
-              Reach
+              {data.reachTag}
             </span>
             <div>
-              <p className="text-lg sm:text-xl font-bold leading-tight mb-1" style={statGrad}>Global Markets</p>
-              <p className="text-[10px]" style={{ color: "rgba(255,245,240,0.45)" }}>US · UK · India</p>
+              <p className="text-lg sm:text-xl font-bold leading-tight mb-1" style={statGrad}>{data.reachTitle}</p>
+              <p className="text-[10px]" style={{ color: "rgba(255,245,240,0.45)" }}>{data.reachSubtitle}</p>
             </div>
           </div>
 
@@ -274,9 +281,9 @@ export default function BentoGallery() {
             style={{ background: card, border, opacity: 0 }}
           >
             <div className="sm:hidden w-1 h-6 rounded-full" style={{ background: accent }} />
-            <p className="text-base sm:text-lg font-bold leading-tight" style={statGrad}>Always On</p>
+            <p className="text-base sm:text-lg font-bold leading-tight" style={statGrad}>{data.alwaysOnTitle}</p>
             <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "rgba(255,245,240,0.55)" }}>
-              Systems running
+              {data.alwaysOnSubtitle}
             </p>
           </div>
 
@@ -292,16 +299,16 @@ export default function BentoGallery() {
           >
             <p className="text-sm sm:text-base font-semibold"
               style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}>
-              Elevate with AI.
+              {data.ctaHeadline}
             </p>
-            <a
+            <Link
               href="/services"
               className="inline-flex items-center gap-1.5 text-xs font-semibold hover:gap-2.5 transition-all duration-200 whitespace-nowrap"
               style={{ color: accent }}
             >
-              See all services
+              {data.ctaLabel}
               <RiArrowRightLine size={13} />
-            </a>
+            </Link>
           </div>
         </div>
       </div>

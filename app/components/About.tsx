@@ -4,31 +4,17 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const stats = [
-  { value: "AI-First", suffix: "", label: "Strategy & execution" },
-  { value: "Global", suffix: "", label: "Markets: US · UK · India" },
-  { value: "Scalable", suffix: "", label: "Marketing + Web + AI" },
-];
-
-const pillars = [
-  {
-    title: "Collaborative Specialists",
-    body: "Marketers, designers, and builders who plug in as an extension of your team — not a vendor.",
-  },
-  {
-    title: "Custom Roadmaps",
-    body: "Sprints shaped around your goals, audiences, and in-house capabilities. No generic playbooks.",
-  },
-  {
-    title: "Outcome Planning",
-    body: "Clear success metrics, feedback loops, and retros built into every engagement from day one.",
-  },
-];
-
-export default function About() {
+export default function About({
+  data = DEFAULT_SECTIONS["home.about"],
+}: {
+  data?: SiteSectionMap["home.about"];
+}) {
+  const { stats, pillars } = data;
   const sectionRef = useRef<HTMLElement>(null);
   const counterRefs = useRef<(HTMLSpanElement | null)[]>([]);
 
@@ -140,7 +126,7 @@ export default function About() {
             className="about-label text-[10px] sm:text-xs tracking-[0.22em] uppercase font-semibold mb-6"
             style={{ color: "#FF5A1F", opacity: 0 }}
           >
-            Who we are
+            {data.label}
           </p>
 
           {/* Main Heading */}
@@ -148,11 +134,7 @@ export default function About() {
             className="about-heading text-4xl md:text-5xl lg:text-5xl xl:text-6xl max-w-4xl leading-[0.9] sm:leading-[0.88] mb-10 sm:mb-16"
             style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
           >
-            {[
-              "We are Jarwix,",
-              "an AI-powered",
-              "growth agency.",
-            ].map((line, i) => (
+            {data.headingLines.map((line, i) => (
               <span
                 key={i}
                 className={`block ${i === 1 ? "italic" : ""}`}
@@ -208,12 +190,7 @@ export default function About() {
             className="about-para text-sm sm:text-base max-w-3xl leading-relaxed mb-14 sm:mb-16"
             style={{ color: "rgba(255,245,240,0.55)", opacity: 0 }}
           >
-            We are Jarwix — an AI-powered growth agency built for ambitious
-            businesses across the US, UK, and India. We combine engineering
-            precision with marketing intuition to build full-stack growth
-            systems. From AI-powered ad campaigns to fully automated workflows,
-            we deliver results that scale. No jargon. No inflated fees. Just
-            outcomes that speak for themselves.
+            {data.body}
           </p>
 
           {/* Image gallery */}

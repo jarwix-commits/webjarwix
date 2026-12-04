@@ -13,11 +13,27 @@ import {
   RiTwitterXLine,
   RiYoutubeLine,
   RiFacebookLine,
+  type RemixiconComponentType,
 } from "@remixicon/react";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-export default function Contact() {
+const SOCIAL_ICON_MAP: Record<string, RemixiconComponentType> = {
+  Instagram: RiInstagramLine,
+  LinkedIn: RiLinkedinBoxLine,
+  X: RiTwitterXLine,
+  "X (Twitter)": RiTwitterXLine,
+  YouTube: RiYoutubeLine,
+  Facebook: RiFacebookLine,
+};
+
+export default function Contact({
+  data = DEFAULT_SECTIONS["home.contact"],
+}: {
+  data?: SiteSectionMap["home.contact"];
+}) {
   const sectionRef = useRef<HTMLElement>(null);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -136,13 +152,13 @@ export default function Contact() {
             className="contact-label text-[10px] sm:text-xs tracking-[0.22em] uppercase font-semibold mb-4"
             style={{ color: "#FF5A1F", opacity: 0 }}
           >
-            Get in touch
+            {data.label}
           </p>
           <h2
             className="contact-heading text-4xl md:text-5xl lg:text-5xl xl:text-6xl max-w-3xl leading-[0.9] sm:leading-[0.88]"
             style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
           >
-            {["Let's build", "your growth", "engine."].map((line, i) => (
+            {data.headingLines.map((line, i) => (
               <span key={i} className="block" style={{ opacity: 0 }}>
                 {line}
               </span>
@@ -175,7 +191,7 @@ export default function Contact() {
                   Email us
                 </p>
                 <a
-                  href="mailto:info@jarwix.com"
+                  href={`mailto:${data.email}`}
                   className="text-sm font-medium transition-colors duration-200"
                   style={{ color: "#FFF5F0" }}
                   onMouseEnter={(e) =>
@@ -185,7 +201,7 @@ export default function Contact() {
                     (e.currentTarget.style.color = "#FFF5F0")
                   }
                 >
-                  info@jarwix.com
+                  {data.email}
                 </a>
               </div>
             </div>
@@ -212,9 +228,12 @@ export default function Contact() {
                   Location
                 </p>
                 <p className="text-sm" style={{ color: "#FFF5F0" }}>
-                  444 Alaska Avenue Suite
-                  <br />
-                  Torrance, CA 90503, USA
+                  {data.addressLines.map((line, idx) => (
+                    <span key={idx}>
+                      {idx > 0 && <br />}
+                      {line}
+                    </span>
+                  ))}
                 </p>
               </div>
             </div>
@@ -234,16 +253,14 @@ export default function Contact() {
                 Follow us
               </p>
               <div className="flex flex-wrap gap-2">
-                {[
-                  { label: "Instagram", icon: RiInstagramLine, href: "https://www.instagram.com/_jarwix_" },
-                  { label: "LinkedIn", icon: RiLinkedinBoxLine, href: "https://www.linkedin.com/company/jarwix/" },
-                  { label: "X", icon: RiTwitterXLine, href: "https://x.com/InfoJarwix" },
-                  { label: "YouTube", icon: RiYoutubeLine, href: "https://youtube.com/@jarwix-info" },
-                  { label: "Facebook", icon: RiFacebookLine, href: "https://www.facebook.com/jarwix" },
-                ].map(({ label, icon: Icon, href }) => (
+                {data.socials.map(({ label, href }) => {
+                  const Icon = SOCIAL_ICON_MAP[label] ?? RiArrowRightLine;
+                  return (
                   <a
                     key={label}
                     href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full transition-all duration-200"
                     style={{
                       background: "rgba(255,245,240,0.05)",
@@ -264,7 +281,8 @@ export default function Contact() {
                     <Icon size={13} />
                     {label}
                   </a>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -302,7 +320,7 @@ export default function Contact() {
                   schedule a meeting directly.
                 </p>
                 <a
-                  href="https://calendly.com"
+                  href={data.scheduleUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-6 text-sm font-medium"
@@ -453,7 +471,7 @@ export default function Contact() {
                   </button>
 
                   <a
-                    href="https://calendly.com"
+                    href={data.scheduleUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-medium transition-colors duration-200"

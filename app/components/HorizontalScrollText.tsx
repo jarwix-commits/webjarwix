@@ -5,14 +5,19 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
-const ACCENT_WORDS = new Set(["design", "data."]);
-
-export default function HorizontalScrollText() {
+export default function HorizontalScrollText({
+  data = DEFAULT_SECTIONS["home.statement"],
+}: {
+  data?: SiteSectionMap["home.statement"];
+}) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
+  const accentKey = data.accentWords.join("|");
 
   useGSAP(
     () => {
@@ -25,12 +30,13 @@ export default function HorizontalScrollText() {
       const wrapper = wrapperRef.current;
       if (!text || !wrapper) return;
 
+      const accentWords = new Set(data.accentWords);
       const split = new SplitText(text, { type: "chars,words" });
 
       // Color accent words
       split.words.forEach((word) => {
         const el = word as HTMLElement;
-        if (ACCENT_WORDS.has(el.textContent?.trim() ?? "")) {
+        if (accentWords.has(el.textContent?.trim() ?? "")) {
           el.style.color = "#FF5A1F";
         }
       });
@@ -65,7 +71,7 @@ export default function HorizontalScrollText() {
 
       return () => split.revert();
     },
-    { scope: wrapperRef }
+    { scope: wrapperRef, dependencies: [data.text, accentKey], revertOnUpdate: true }
   );
 
   return (
@@ -98,7 +104,7 @@ export default function HorizontalScrollText() {
             paddingRight: "20vw",
           }}
         >
-          Growth by design and data.
+          {data.text}
         </p>
       </div>
     </div>

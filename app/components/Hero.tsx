@@ -6,12 +6,17 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RiArrowRightLine } from "@remixicon/react";
 import Link from "next/link";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const CHARS = "JARWIX".split("");
-
-export default function Hero() {
+export default function Hero({
+  data = DEFAULT_SECTIONS["home.hero"],
+}: {
+  data?: SiteSectionMap["home.hero"];
+}) {
+  const chars = data.brandName.split("");
   const sectionRef = useRef<HTMLElement>(null);
   const charsRef = useRef<(HTMLSpanElement | null)[]>([]);
   const taglineRef = useRef<HTMLParagraphElement>(null);
@@ -81,7 +86,7 @@ export default function Hero() {
           className="absolute inset-0 w-full h-full object-cover"
         >
           <source
-            src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260405_170732_8a9ccda6-5cff-4628-b164-059c500a2b41.mp4"
+            src={data.videoUrl}
             type="video/mp4"
           />
         </video>
@@ -105,7 +110,7 @@ export default function Hero() {
                   color: "#FFF5F0",
                 }}
               >
-                {CHARS.map((char, i) => (
+                {chars.map((char, i) => (
                   <span
                     key={i}
                     ref={(el) => { charsRef.current[i] = el; }}
@@ -137,7 +142,7 @@ export default function Hero() {
                 className="uppercase tracking-[0.18em] text-[10px] sm:text-xs font-semibold"
                 style={{ color: "#FF5A1F", opacity: 0 }}
               >
-                Elevate With AI.
+                {data.tagline}
               </p>
 
               <p
@@ -145,9 +150,7 @@ export default function Hero() {
                 className="text-xs sm:text-sm leading-[1.6]"
                 style={{ color: "rgba(255,245,240,0.75)", opacity: 0 }}
               >
-                AI-powered growth agency helping ambitious businesses worldwide
-                dominate online — through marketing, automation, and web
-                systems built for results.
+                {data.description}
               </p>
 
               <div ref={ctaRef} className="hero-cta" style={{ opacity: 0 }}>
@@ -161,7 +164,7 @@ export default function Hero() {
                     }}
                 >
                   <span className="text-sm font-semibold tracking-widest uppercase">
-                    Claim Free Audit
+                    {data.ctaLabel}
                   </span>
                   <span
                     className="flex items-center justify-center w-8 h-8 rounded-full transition-transform duration-300 group-hover:scale-110"
