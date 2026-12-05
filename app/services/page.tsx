@@ -13,17 +13,28 @@ import ServicesHero from "./ServicesHero";
 import AnimatedServiceHeading from "./AnimatedServiceHeading";
 import AnimatedServiceImage from "./AnimatedServiceImage";
 import AuditModalTrigger from "../components/AuditModalTrigger";
-import { getServices, getSiteSection } from "@/lib/cms";
+import { JsonLdScript } from "../components/SeoMarkup";
+import {
+  buildBreadcrumbJsonLd,
+  buildRouteMetadata,
+  buildWebPageJsonLd,
+  getSeoOverride,
+  getServices,
+  getSiteSection,
+  resolveBreadcrumbTrail,
+} from "@/lib/cms";
 import type { ServiceIconName } from "@/lib/cms-schemas";
 
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getSiteSection("site.seo");
-  return {
-    title: seo.pages.services.title,
-    description: seo.pages.services.description,
-  };
+  return buildRouteMetadata({
+    path: "/services",
+    fallbackTitle: seo.pages.services.title,
+    fallbackDescription: seo.pages.services.description,
+    badge: "Services",
+  });
 }
 
 const ICON_MAP: Record<ServiceIconName, RemixiconComponentType> = {
@@ -34,15 +45,34 @@ const ICON_MAP: Record<ServiceIconName, RemixiconComponentType> = {
 };
 
 export default async function ServicesPage() {
-  const [heroData, pageCopy, services] = await Promise.all([
+  const [heroData, pageCopy, services, seo, seoOverride] = await Promise.all([
     getSiteSection("services.hero"),
     getSiteSection("services.page"),
     getServices(),
+    getSiteSection("site.seo"),
+    getSeoOverride("/services"),
   ]);
   const totalCount = String(services.length).padStart(2, "0");
+  const trail = await resolveBreadcrumbTrail({
+    path: "/services",
+    currentLabel: "Services",
+    seoOverride,
+  });
 
   return (
     <div className="bg-black min-h-screen">
+      <JsonLdScript
+        data={[
+          buildWebPageJsonLd({
+            path: "/services",
+            name: seo.pages.services.title,
+            description: seo.pages.services.description,
+            defaultType: "CollectionPage",
+            override: seoOverride,
+          }),
+          buildBreadcrumbJsonLd(trail),
+        ]}
+      />
       {/* ── Hero ───────────────────────────────────────────────────── */}
       <section className="relative min-h-[60vh] flex flex-col justify-end px-4 sm:px-6 md:px-8 lg:px-12 pb-16 sm:pb-24 pt-32 sm:pt-40 overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">

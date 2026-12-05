@@ -242,7 +242,7 @@ export default function About({
                   className="w-1.5 h-1.5 rounded-full mb-4"
                   style={{ background: "#FF5A1F" }}
                 />
-                <h4
+                <h3
                   className="uppercase text-xs sm:text-sm font-semibold mb-2"
                   style={{
                     fontFamily: '"Hanson Bold", serif',
@@ -250,7 +250,7 @@ export default function About({
                   }}
                 >
                   {pillar.title}
-                </h4>
+                </h3>
                 <p
                   className="text-xs leading-relaxed"
                   style={{ color: "rgba(255,245,240,0.5)" }}

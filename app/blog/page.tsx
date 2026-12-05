@@ -4,16 +4,28 @@ import { RiArrowRightLine } from "@remixicon/react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import AuditCTA from "../components/AuditCTA";
-import { getPublishedPosts, getSiteChrome, getSiteSection } from "@/lib/cms";
+import { JsonLdScript } from "../components/SeoMarkup";
+import {
+  buildBreadcrumbJsonLd,
+  buildRouteMetadata,
+  buildWebPageJsonLd,
+  getPublishedPosts,
+  getSeoOverride,
+  getSiteChrome,
+  getSiteSection,
+  resolveBreadcrumbTrail,
+} from "@/lib/cms";
 
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getSiteSection("site.seo");
-  return {
-    title: seo.pages.blog.title,
-    description: seo.pages.blog.description,
-  };
+  return buildRouteMetadata({
+    path: "/blog",
+    fallbackTitle: seo.pages.blog.title,
+    fallbackDescription: seo.pages.blog.description,
+    badge: "Journal",
+  });
 }
 
 function formatDate(date: Date | null): string {
@@ -26,15 +38,35 @@ function formatDate(date: Date | null): string {
 }
 
 export default async function BlogPage() {
-  const [posts, blogCopy, auditData, chrome] = await Promise.all([
-    getPublishedPosts(),
-    getSiteSection("blog.page"),
-    getSiteSection("home.audit"),
-    getSiteChrome(),
-  ]);
+  const [posts, blogCopy, auditData, chrome, seo, seoOverride] =
+    await Promise.all([
+      getPublishedPosts(),
+      getSiteSection("blog.page"),
+      getSiteSection("home.audit"),
+      getSiteChrome(),
+      getSiteSection("site.seo"),
+      getSeoOverride("/blog"),
+    ]);
+  const trail = await resolveBreadcrumbTrail({
+    path: "/blog",
+    currentLabel: "Blog",
+    seoOverride,
+  });
 
   return (
     <>
+      <JsonLdScript
+        data={[
+          buildWebPageJsonLd({
+            path: "/blog",
+            name: seo.pages.blog.title,
+            description: seo.pages.blog.description,
+            defaultType: "CollectionPage",
+            override: seoOverride,
+          }),
+          buildBreadcrumbJsonLd(trail),
+        ]}
+      />
       <Navbar data={chrome.nav} />
       <main className="min-h-screen bg-[#050505] pt-32 pb-24 px-4 sm:px-6 md:px-8 lg:px-12">
         <div className="max-w-site mx-auto w-full">

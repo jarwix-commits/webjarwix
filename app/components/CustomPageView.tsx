@@ -16,9 +16,12 @@ import {
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { z } from "zod";
+import type { ReactNode, CSSProperties } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import AuditCTA from "./AuditCTA";
+import { PageBreadcrumbs } from "./SeoMarkup";
+import type { BreadcrumbItem } from "@/lib/cms";
 import {
   CustomPageCountdown,
   CustomPageFaqAccordion,
@@ -28,7 +31,9 @@ import {
 import { MarkdownContent } from "@/lib/markdown";
 import {
   PageBlockSchema,
+  resolveCustomPageHeadingTags,
   type PageBlock,
+  type PageHeadingTag,
   type PageIconName,
   type SiteSectionMap,
 } from "@/lib/cms-schemas";
@@ -83,6 +88,25 @@ interface CustomPageViewProps {
   serviceLinks: Array<{ label: string; href: string }>;
   auditData: SiteSectionMap["home.audit"];
   isPreview?: boolean;
+  breadcrumbs?: BreadcrumbItem[];
+}
+
+function PageHeading({
+  as: Tag = "h2",
+  className,
+  style,
+  children,
+}: {
+  as?: PageHeadingTag;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  return (
+    <Tag className={className} style={style}>
+      {children}
+    </Tag>
+  );
 }
 
 function resolveVideoSource(rawUrl: string):
@@ -123,7 +147,12 @@ function resolveVideoSource(rawUrl: string):
   return { kind: "direct", src: rawUrl };
 }
 
-function renderBlock(block: PageBlock, index: number, pageSlug: string) {
+function renderBlock(
+  block: PageBlock,
+  index: number,
+  pageSlug: string,
+  headingTag: PageHeadingTag
+) {
   switch (block.type) {
     case "hero": {
       const centered = block.align === "center";
@@ -172,7 +201,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                 {block.eyebrow}
               </p>
             )}
-            <h1
+            <PageHeading
+              as={headingTag}
               className={`text-4xl sm:text-6xl md:text-7xl leading-[0.9] mb-6 ${
                 centered ? "max-w-4xl" : "max-w-4xl"
               }`}
@@ -183,7 +213,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   {line}
                 </span>
               ))}
-            </h1>
+            </PageHeading>
             {block.description && (
               <p
                 className={`text-sm sm:text-base leading-relaxed mb-8 ${
@@ -263,7 +293,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                       </span>
                     )}
                   </div>
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-lg sm:text-xl uppercase mb-1.5"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -271,7 +302,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                   <p
                     className="text-sm leading-relaxed"
                     style={{ color: "rgba(255,245,240,0.75)" }}
@@ -316,7 +347,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                 </p>
               )}
               {block.title && (
-                <h2
+                <PageHeading
+                  as={headingTag}
                   className="text-2xl sm:text-4xl leading-[0.95] mb-6"
                   style={{
                     fontFamily: '"Hanson Bold", serif',
@@ -324,7 +356,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   }}
                 >
                   {block.title}
-                </h2>
+                </PageHeading>
               )}
               <MarkdownContent content={block.content} />
             </div>
@@ -357,7 +389,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-2xl sm:text-4xl leading-[0.95]"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -365,7 +398,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
               </div>
             )}
@@ -437,7 +470,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-3xl sm:text-4xl md:text-5xl leading-[0.92] mb-4"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -445,7 +479,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
                 {block.description && (
                   <p
@@ -519,7 +553,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                             </span>
                           )}
                         </div>
-                        <h3
+                        <PageHeading
+                          as={headingTag === "h1" || !block.title ? "h2" : "h3"}
                           className="text-base sm:text-lg uppercase mb-2 leading-tight"
                           style={{
                             fontFamily: '"Hanson Bold", serif',
@@ -527,7 +562,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                           }}
                         >
                           {card.title}
-                        </h3>
+                        </PageHeading>
                         <p
                           className="text-xs sm:text-sm leading-relaxed"
                           style={{ color: "rgba(255,245,240,0.58)" }}
@@ -596,7 +631,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-3xl sm:text-4xl md:text-5xl leading-[0.92] mb-4"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -604,7 +640,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
                 {block.description && (
                   <p
@@ -632,7 +668,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-4">
-                      <h3
+                      <PageHeading
+                        as={headingTag === "h1" || !block.title ? "h2" : "h3"}
                         className="text-base sm:text-lg uppercase"
                         style={{
                           fontFamily: '"Hanson Bold", serif',
@@ -640,7 +677,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                         }}
                       >
                         {tier.name}
-                      </h3>
+                      </PageHeading>
                       {tier.badge && (
                         <span
                           className="text-[10px] tracking-[0.18em] uppercase font-semibold px-3 py-1 rounded-full"
@@ -726,7 +763,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-3xl sm:text-4xl leading-[0.95] mb-3"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -734,7 +772,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
                 {block.description && (
                   <p
@@ -762,7 +800,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   >
                     {step.number}
                   </p>
-                  <h3
+                  <PageHeading
+                    as={headingTag === "h1" || !block.title ? "h2" : "h3"}
                     className="text-lg uppercase mb-2"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -770,7 +809,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {step.title}
-                  </h3>
+                  </PageHeading>
                   <p
                     className="text-xs sm:text-sm leading-relaxed"
                     style={{ color: "rgba(255,245,240,0.6)" }}
@@ -818,7 +857,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
               </p>
             )}
             {block.title && (
-              <h2
+              <PageHeading
+                as={headingTag}
                 className="text-2xl sm:text-4xl leading-[0.95] mb-8"
                 style={{
                   fontFamily: '"Hanson Bold", serif',
@@ -826,7 +866,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                 }}
               >
                 {block.title}
-              </h2>
+              </PageHeading>
             )}
             <CustomPageFaqAccordion items={block.items} />
           </div>
@@ -858,7 +898,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-2xl sm:text-4xl leading-[0.95]"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -866,7 +907,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
               </div>
             )}
@@ -939,7 +980,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   {block.eyebrow}
                 </p>
               )}
-              <h2
+              <PageHeading
+                as={headingTag}
                 className="text-3xl sm:text-4xl md:text-5xl leading-[0.92] mb-5"
                 style={{
                   fontFamily: '"Hanson Bold", serif',
@@ -947,7 +989,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                 }}
               >
                 {block.title}
-              </h2>
+              </PageHeading>
               <p
                 className="text-sm sm:text-base leading-relaxed mb-6"
                 style={{ color: "rgba(255,245,240,0.65)" }}
@@ -1008,7 +1050,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   {block.eyebrow}
                 </p>
               )}
-              <h2
+              <PageHeading
+                as={headingTag}
                 className="text-3xl sm:text-5xl md:text-6xl leading-[0.9] mb-5 max-w-3xl mx-auto"
                 style={{
                   fontFamily: '"Hanson Bold", serif',
@@ -1016,7 +1059,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                 }}
               >
                 {block.title}
-              </h2>
+              </PageHeading>
               {block.description && (
                 <p
                   className="text-sm sm:text-base max-w-xl mx-auto mb-10 leading-relaxed"
@@ -1070,7 +1113,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     </p>
                   )}
                   {block.title && (
-                    <h2
+                    <PageHeading
+                      as={headingTag}
                       className="text-2xl sm:text-4xl leading-[0.95] mb-3"
                       style={{
                         fontFamily: '"Hanson Bold", serif',
@@ -1078,7 +1122,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                       }}
                     >
                       {block.title}
-                    </h2>
+                    </PageHeading>
                   )}
                   {block.description && (
                     <p
@@ -1124,7 +1168,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-2xl sm:text-4xl leading-[0.95] mb-3"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -1132,7 +1177,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
                 {block.description && (
                   <p
@@ -1206,7 +1251,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-2xl sm:text-4xl leading-[0.95] mb-3"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -1214,7 +1260,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
                 {block.description && (
                   <p
@@ -1307,7 +1353,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-2xl sm:text-4xl leading-[0.95] mb-3"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -1315,7 +1362,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
                 {block.description && (
                   <p
@@ -1394,7 +1441,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   {block.eyebrow}
                 </p>
               )}
-              <h2
+              <PageHeading
+                as={headingTag}
                 className="text-2xl sm:text-4xl md:text-5xl leading-[0.95] mb-4 max-w-2xl mx-auto"
                 style={{
                   fontFamily: '"Hanson Bold", serif',
@@ -1402,7 +1450,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                 }}
               >
                 {block.title}
-              </h2>
+              </PageHeading>
               {block.description && (
                 <p
                   className="text-sm sm:text-base max-w-xl mx-auto mb-8 leading-relaxed"
@@ -1448,7 +1496,8 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                   </p>
                 )}
                 {block.title && (
-                  <h2
+                  <PageHeading
+                    as={headingTag}
                     className="text-2xl sm:text-4xl leading-[0.95] mb-3"
                     style={{
                       fontFamily: '"Hanson Bold", serif',
@@ -1456,7 +1505,7 @@ function renderBlock(block: PageBlock, index: number, pageSlug: string) {
                     }}
                   >
                     {block.title}
-                  </h2>
+                  </PageHeading>
                 )}
                 {block.description && (
                   <p
@@ -1497,9 +1546,11 @@ export function CustomPageView({
   serviceLinks,
   auditData,
   isPreview = false,
+  breadcrumbs,
 }: CustomPageViewProps) {
   const parsed = BlocksArraySchema.safeParse(page.sections);
   const blocks = parsed.success ? parsed.data : [];
+  const headingTags = resolveCustomPageHeadingTags(blocks);
   const startsWithHero = blocks[0]?.type === "hero";
 
   return (
@@ -1510,6 +1561,20 @@ export function CustomPageView({
           startsWithHero ? "" : "pt-28 sm:pt-32"
         }`}
       >
+        {breadcrumbs && breadcrumbs.length > 1 && (
+          <div
+            className={
+              startsWithHero
+                ? "pt-24 sm:pt-28 -mb-14 relative z-20 px-4 sm:px-6 md:px-8 lg:px-12"
+                : "px-4 sm:px-6 md:px-8 lg:px-12 pb-6"
+            }
+          >
+            <div className="max-w-site mx-auto">
+              <PageBreadcrumbs trail={breadcrumbs} />
+            </div>
+          </div>
+        )}
+
         {isPreview &&
           (page.status !== "PUBLISHED" ||
             (page.publishedAt && new Date(page.publishedAt) > new Date())) && (
@@ -1538,7 +1603,9 @@ export function CustomPageView({
           </div>
         )}
 
-        {blocks.map((block, index) => renderBlock(block, index, page.slug))}
+        {blocks.map((block, index) =>
+          renderBlock(block, index, page.slug, headingTags[index] ?? "h2")
+        )}
       </main>
       {page.showAuditFooterBanner && <AuditCTA data={auditData} />}
       <Footer data={footerData} serviceLinks={serviceLinks} />

@@ -24,6 +24,8 @@ const iconMap = {
 type IconName = keyof typeof iconMap;
 import Link from "next/link";
 import { revealMotionElements, useMotionPreference } from "./MotionProvider";
+import { PageBreadcrumbs } from "./SeoMarkup";
+import type { BreadcrumbItem } from "@/lib/cms";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
 
@@ -47,10 +49,12 @@ export default function ServicePage({
   data,
   labels = DEFAULT_SECTIONS["services.page"],
   auditData = DEFAULT_SECTIONS["home.audit"],
+  breadcrumbs,
 }: {
   data: ServicePageData;
   labels?: SiteSectionMap["services.page"];
   auditData?: SiteSectionMap["home.audit"];
+  breadcrumbs?: BreadcrumbItem[];
 }) {
   const pageRef = useRef<HTMLDivElement>(null);
   const { reduceMotion } = useMotionPreference();
@@ -162,7 +166,11 @@ export default function ServicePage({
 
         {/* Top bar: back link + badge — absolute so it never pushes content */}
         <div className="absolute top-0 left-0 right-0 z-20 px-4 sm:px-6 md:px-8 lg:px-12 pt-24 sm:pt-28">
-          <div className="max-w-site mx-auto w-full flex items-center justify-between">
+          <div className="max-w-site mx-auto w-full flex flex-col gap-3">
+          {breadcrumbs && breadcrumbs.length > 1 && (
+            <PageBreadcrumbs trail={breadcrumbs} />
+          )}
+          <div className="w-full flex items-center justify-between">
           <Link
             href="/services"
             className="sp-number inline-flex items-center gap-1.5 text-xs transition-colors duration-200"
@@ -193,6 +201,7 @@ export default function ServicePage({
             >
               {data.number}
             </span>
+          </div>
           </div>
           </div>
         </div>
@@ -267,6 +276,9 @@ export default function ServicePage({
           >
             {labels.detailWhatLabel}
           </p>
+          <h2 className="sr-only">
+            {labels.detailWhatLabel} — {data.title}
+          </h2>
           <div className="sp-what-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {data.what.map((item) => (
               <div

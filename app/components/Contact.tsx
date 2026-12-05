@@ -32,9 +32,12 @@ const SOCIAL_ICON_MAP: Record<string, RemixiconComponentType> = {
 
 export default function Contact({
   data = DEFAULT_SECTIONS["home.contact"],
+  headingAs = "h2",
 }: {
   data?: SiteSectionMap["home.contact"];
+  headingAs?: "h1" | "h2";
 }) {
+  const HeadingTag = headingAs;
   const sectionRef = useRef<HTMLElement>(null);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -159,7 +162,7 @@ export default function Contact({
           >
             {data.label}
           </p>
-          <h2
+          <HeadingTag
             className="contact-heading text-4xl md:text-5xl lg:text-5xl xl:text-6xl max-w-3xl leading-[0.9] sm:leading-[0.88]"
             style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
           >
@@ -168,7 +171,7 @@ export default function Contact({
                 {line}
               </span>
             ))}
-          </h2>
+          </HeadingTag>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 md:gap-12">

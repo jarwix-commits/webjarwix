@@ -447,9 +447,15 @@ export const ServicesHeroSchema = z.object({
   heroImage: SafeHrefOrPathSchema,
 });
 
+export const NavChildLinkSchema = z.object({
+  label: z.string().min(1),
+  href: SafeHrefOrPathSchema,
+});
+
 export const NavLinkSchema = z.object({
   label: z.string().min(1),
   href: SafeHrefOrPathSchema,
+  children: z.array(NavChildLinkSchema).max(12).optional(),
 });
 
 export const SiteNavSchema = z.object({
@@ -728,10 +734,15 @@ export const PageActionButtonSchema = z.object({
   href: SafeActionHrefSchema,
 });
 
+export const PageHeadingTagSchema = z.enum(["h1", "h2", "h3"]);
+
+export type PageHeadingTag = z.infer<typeof PageHeadingTagSchema>;
+
 export const PageHeroBlockSchema = z.object({
   type: z.literal("hero"),
   eyebrow: z.string().max(100).optional(),
   headingLines: z.array(z.string().min(1)).min(1),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(800).optional(),
   backgroundImage: SafeHrefOrPathSchema.optional().nullable(),
   align: z.enum(["left", "center"]).default("left"),
@@ -753,6 +764,7 @@ export const PageMarkdownBlockSchema = z.object({
   type: z.literal("markdown"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   maxWidth: z.enum(["narrow", "wide"]).default("narrow"),
   content: z.string().min(1).max(50000),
 });
@@ -761,6 +773,7 @@ export const PageStatsBlockSchema = z.object({
   type: z.literal("stats"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   columns: z.number().int().min(2).max(4).default(3),
   items: z
     .array(
@@ -778,6 +791,7 @@ export const PageCardsBlockSchema = z.object({
   type: z.literal("cards"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   columns: z.number().int().min(1).max(3).default(3),
   items: z
@@ -801,6 +815,7 @@ export const PagePricingBlockSchema = z.object({
   type: z.literal("pricing"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   tiers: z
     .array(
@@ -823,6 +838,7 @@ export const PageStepsBlockSchema = z.object({
   type: z.literal("steps"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   items: z
     .array(
@@ -840,6 +856,7 @@ export const PageFaqsBlockSchema = z.object({
   type: z.literal("faqs"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   items: z.array(ServiceFaqSchema).min(1),
 });
 
@@ -847,6 +864,7 @@ export const PageGalleryBlockSchema = z.object({
   type: z.literal("gallery"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   columns: z.number().int().min(1).max(3).default(2),
   items: z
     .array(
@@ -865,6 +883,7 @@ export const PageSplitBlockSchema = z.object({
   imagePosition: z.enum(["left", "right"]).default("right"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().min(1).max(200),
+  headingTag: PageHeadingTagSchema.optional(),
   body: z.string().min(1).max(2000),
   bullets: z.array(z.string().min(1)).optional(),
   image: SafeHrefOrPathSchema,
@@ -876,6 +895,7 @@ export const PageCtaBlockSchema = z.object({
   type: z.literal("cta"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().min(1).max(200),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   primaryCta: PageActionButtonSchema,
   secondaryCta: PageActionButtonSchema.optional(),
@@ -904,6 +924,7 @@ export const PageFormBlockSchema = z.object({
   variant: z.enum(["contact", "newsletter", "audit", "custom"]).default("contact"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   formTitle: z.string().max(120).optional(),
   fields: z.array(CustomFormFieldSchema).max(20).optional(),
@@ -916,6 +937,7 @@ export const PageVideoBlockSchema = z.object({
   type: z.literal("video"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   videoUrl: SafeVideoUrlSchema,
   posterImage: SafeHrefOrPathSchema.optional().nullable(),
@@ -927,6 +949,7 @@ export const PageTestimonialsBlockSchema = z.object({
   type: z.literal("testimonials"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   columns: z.number().int().min(1).max(3).default(3),
   items: z
@@ -947,6 +970,7 @@ export const PageComparisonBlockSchema = z.object({
   type: z.literal("comparison"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   leftLabel: z.string().min(1).max(80).default("Without Jarwix"),
   rightLabel: z.string().min(1).max(80).default("With Jarwix"),
@@ -966,6 +990,7 @@ export const PageCountdownBlockSchema = z.object({
   type: z.literal("countdown"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().min(1).max(200),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   targetIso: z.string().trim().datetime({ offset: true }),
   expiredLabel: z.string().max(160).default("This offer window has ended."),
@@ -976,6 +1001,7 @@ export const PageEmbedBlockSchema = z.object({
   type: z.literal("embed"),
   eyebrow: z.string().max(100).optional(),
   title: z.string().max(200).optional(),
+  headingTag: PageHeadingTagSchema.optional(),
   description: z.string().max(600).optional(),
   embedUrl: SafeEmbedUrlSchema,
   height: z.number().int().min(320).max(1200).default(680),
@@ -1002,6 +1028,74 @@ export const PageBlockSchema = z.discriminatedUnion("type", [
 ]);
 
 export type PageBlock = z.infer<typeof PageBlockSchema>;
+
+/** Returns true when a custom-page block will actually render a visible heading element. */
+export function blockHasRenderableHeading(block: PageBlock): boolean {
+  switch (block.type) {
+    case "hero":
+      return block.headingLines.some((line) => line.trim().length > 0);
+    case "alert":
+    case "split":
+    case "cta":
+    case "countdown":
+    case "markdown":
+    case "stats":
+    case "cards":
+    case "pricing":
+    case "steps":
+    case "faqs":
+    case "gallery":
+    case "form":
+    case "video":
+    case "testimonials":
+    case "comparison":
+    case "embed":
+      return Boolean(block.title?.trim());
+    default:
+      return false;
+  }
+}
+
+/**
+ * Resolves semantic heading levels (`h1`/`h2`/`h3`) across CustomPage blocks:
+ * respects explicit `block.headingTag`, keeps the first hero (or first titled block
+ * when no hero exists) as `h1`, and demotes extra un-overridden heroes to `h2`.
+ */
+export function resolveCustomPageHeadingTags(blocks: PageBlock[]): PageHeadingTag[] {
+  const hasExplicitH1 = blocks.some(
+    (block) => "headingTag" in block && block.headingTag === "h1"
+  );
+  const hasAnyHero = blocks.some((block) => block.type === "hero");
+  let autoH1Assigned = false;
+
+  return blocks.map((block) => {
+    const explicitTag =
+      "headingTag" in block
+        ? (block.headingTag as PageHeadingTag | undefined)
+        : undefined;
+    if (explicitTag) return explicitTag;
+
+    if (block.type === "hero") {
+      if (!hasExplicitH1 && !autoH1Assigned) {
+        autoH1Assigned = true;
+        return "h1";
+      }
+      return "h2";
+    }
+
+    if (
+      !hasExplicitH1 &&
+      !hasAnyHero &&
+      !autoH1Assigned &&
+      blockHasRenderableHeading(block)
+    ) {
+      autoH1Assigned = true;
+      return "h1";
+    }
+
+    return "h2";
+  });
+}
 
 export const CustomPageSlugSchema = z
   .string()
@@ -1034,6 +1128,60 @@ export const CustomPageSchema = z.object({
 });
 
 export type CustomPageInput = z.infer<typeof CustomPageSchema>;
+
+export const SitemapFrequencySchema = z.enum([
+  "always",
+  "hourly",
+  "daily",
+  "weekly",
+  "monthly",
+  "yearly",
+  "never",
+]);
+
+export const JsonLdTypeSchema = z.enum([
+  "WebPage",
+  "AboutPage",
+  "ContactPage",
+  "CollectionPage",
+  "Service",
+  "Article",
+  "Product",
+  "FAQPage",
+]);
+
+export const SeoRoutePathSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .refine(
+    (p) => p === "/" || /^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(p),
+    "Path must be '/' or lowercase segments starting with '/' (e.g. '/about' or '/services/web-seo')"
+  )
+  .refine(
+    (p) => !p.startsWith("/api") && !p.startsWith("/preview") && !p.startsWith("/_next"),
+    "Cannot set SEO overrides on /api, /preview, or /_next"
+  );
+
+export const SeoOverrideSchema = z.object({
+  path: SeoRoutePathSchema,
+  seoTitle: z.string().max(160).optional().nullable(),
+  seoDescription: z.string().max(320).optional().nullable(),
+  canonicalUrl: SafeHrefOrPathSchema.optional().nullable(),
+  noIndex: z.boolean().default(false),
+  noFollow: z.boolean().default(false),
+  ogImage: SafeHrefOrPathSchema.optional().nullable(),
+  parentPath: SeoRoutePathSchema.optional().nullable(),
+  breadcrumbLabel: z.string().max(80).optional().nullable(),
+  showBreadcrumbs: z.boolean().default(false),
+  sitemapPriority: z.number().min(0).max(1).optional().nullable(),
+  changeFrequency: SitemapFrequencySchema.optional().nullable(),
+  excludeFromSitemap: z.boolean().default(false),
+  jsonLdType: JsonLdTypeSchema.optional().nullable(),
+});
+
+export type SeoOverrideInput = z.infer<typeof SeoOverrideSchema>;
 
 export const RedirectSchema = z.object({
   source: z

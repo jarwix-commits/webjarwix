@@ -3,6 +3,8 @@ import { RiArrowLeftLine } from "@remixicon/react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import AuditCTA from "./AuditCTA";
+import { PageBreadcrumbs } from "./SeoMarkup";
+import type { BreadcrumbItem } from "@/lib/cms";
 import { MarkdownContent } from "@/lib/markdown";
 import type { Post } from "@/app/generated/prisma/client";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
@@ -16,6 +18,7 @@ interface BlogPostViewProps {
   backLabel?: string;
   auditData?: SiteSectionMap["home.audit"];
   isPreview?: boolean;
+  breadcrumbs?: BreadcrumbItem[];
 }
 
 /** Shared presenter for public published blog posts and authenticated draft previews. */
@@ -27,6 +30,7 @@ export function BlogPostView({
   backLabel = DEFAULT_SECTIONS["blog.page"].backToBlogLabel,
   auditData = DEFAULT_SECTIONS["home.audit"],
   isPreview = false,
+  breadcrumbs,
 }: BlogPostViewProps) {
   const publishedDate = post.publishedAt
     ? new Intl.DateTimeFormat("en-US", {
@@ -41,6 +45,9 @@ export function BlogPostView({
       <Navbar data={navData} />
       <main className="min-h-screen bg-[#050505] pt-32 pb-20 px-4 sm:px-6 md:px-8 lg:px-12">
         <article className="max-w-3xl mx-auto">
+          {breadcrumbs && breadcrumbs.length > 1 && (
+            <PageBreadcrumbs trail={breadcrumbs} className="mb-6" />
+          )}
           {isPreview && post.status !== "PUBLISHED" && (
             <div
               className="mb-8 rounded-2xl px-4 py-3 text-xs flex items-center justify-between gap-3"

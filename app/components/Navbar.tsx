@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
-import { RiArrowRightLine, RiMenuLine, RiCloseLine, RiPauseCircleLine, RiPlayCircleLine } from "@remixicon/react";
+import {
+  RiArrowDownSLine,
+  RiArrowRightLine,
+  RiMenuLine,
+  RiCloseLine,
+  RiPauseCircleLine,
+  RiPlayCircleLine,
+} from "@remixicon/react";
 import Link from "next/link";
 import MultiStepAuditForm from "./MultiStepAuditForm";
 import {
@@ -46,7 +53,26 @@ export default function Navbar({
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!openDropdown) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenDropdown(null);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openDropdown]);
   const { reduceMotion, toggleReduceMotion } = useMotionPreference();
   const announcement = useSiteAnnouncement();
   const dismissedSignature = useSyncExternalStore(
@@ -225,18 +251,91 @@ export default function Navbar({
 
           {/* Desktop Links */}
           <nav className="hidden sm:flex items-center gap-5">
-            {data.links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="text-xs font-medium transition-colors duration-200"
-                style={{ color: "rgba(255,245,240,0.6)" }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#FFF5F0")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,245,240,0.6)")}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {data.links.map((link) => {
+              const children = link.children ?? [];
+              const hasChildren = children.length > 0;
+              if (!hasChildren) {
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="text-xs font-medium transition-colors duration-200"
+                    style={{ color: "rgba(255,245,240,0.6)" }}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = "#FFF5F0")}
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.color = "rgba(255,245,240,0.6)")
+                    }
+                  >
+                    {link.label}
+                  </Link>
+                );
+              }
+
+              const isOpen = openDropdown === link.href;
+              return (
+                <div
+                  key={link.href}
+                  className="relative flex items-center gap-0.5"
+                  onMouseEnter={() => setOpenDropdown(link.href)}
+                  onMouseLeave={() => setOpenDropdown(null)}
+                >
+                  <Link
+                    href={link.href}
+                    onClick={() => setOpenDropdown(null)}
+                    className="text-xs font-medium transition-colors duration-200"
+                    style={{
+                      color: isOpen ? "#FFF5F0" : "rgba(255,245,240,0.6)",
+                    }}
+                  >
+                    {link.label}
+                  </Link>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-label={`${link.label} submenu`}
+                    onClick={() =>
+                      setOpenDropdown((prev) => (prev === link.href ? null : link.href))
+                    }
+                    className="inline-flex items-center justify-center rounded p-0.5 transition-transform duration-200 cursor-pointer"
+                    style={{
+                      color: isOpen ? "#FF5A1F" : "rgba(255,245,240,0.5)",
+                      transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                    }}
+                  >
+                    <RiArrowDownSLine size={13} />
+                  </button>
+
+                  {isOpen && (
+                    <div className="absolute left-0 top-full pt-2.5 z-50">
+                      <div
+                        role="menu"
+                        aria-label={`${link.label} links`}
+                        className="min-w-[190px] rounded-xl p-1.5 shadow-2xl"
+                        style={{
+                          background: "rgba(14,14,14,0.97)",
+                          backdropFilter: "blur(20px)",
+                          border: "1px solid rgba(255,90,31,0.18)",
+                        }}
+                      >
+                        {children.map((child) => (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            role="menuitem"
+                            onClick={() => setOpenDropdown(null)}
+                            className="flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors duration-150 hover:bg-white/[0.06] hover:text-[#FFF5F0]"
+                            style={{ color: "rgba(255,245,240,0.72)" }}
+                          >
+                            <span>{child.label}</span>
+                            <RiArrowRightLine size={11} style={{ opacity: 0.4 }} />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
 
           {/* Reduce Motion toggle — desktop */}
@@ -321,24 +420,44 @@ export default function Navbar({
         >
           <nav className="flex flex-col gap-1">
             {data.links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={handleLinkClick}
-                className="mobile-link flex items-center justify-between px-3 py-3 rounded-xl text-sm font-medium transition-colors duration-200"
-                style={{ color: "rgba(255,245,240,0.7)" }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "rgba(255,90,31,0.08)";
-                  e.currentTarget.style.color = "#FFF5F0";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "transparent";
-                  e.currentTarget.style.color = "rgba(255,245,240,0.7)";
-                }}
-              >
-                {link.label}
-                <RiArrowRightLine size={14} style={{ opacity: 0.4 }} />
-              </Link>
+              <div key={link.href}>
+                <Link
+                  href={link.href}
+                  onClick={handleLinkClick}
+                  className="mobile-link flex items-center justify-between px-3 py-3 rounded-xl text-sm font-medium transition-colors duration-200"
+                  style={{ color: "rgba(255,245,240,0.7)" }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = "rgba(255,90,31,0.08)";
+                    e.currentTarget.style.color = "#FFF5F0";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "transparent";
+                    e.currentTarget.style.color = "rgba(255,245,240,0.7)";
+                  }}
+                >
+                  {link.label}
+                  <RiArrowRightLine size={14} style={{ opacity: 0.4 }} />
+                </Link>
+                {link.children && link.children.length > 0 && (
+                  <div
+                    className="ml-3 pl-3 mb-1 flex flex-col gap-0.5"
+                    style={{ borderLeft: "1px solid rgba(255,245,240,0.08)" }}
+                  >
+                    {link.children.map((child) => (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        onClick={handleLinkClick}
+                        className="mobile-link flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors duration-200 hover:bg-white/[0.04]"
+                        style={{ color: "rgba(255,245,240,0.58)" }}
+                      >
+                        {child.label}
+                        <RiArrowRightLine size={12} style={{ opacity: 0.35 }} />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
           </nav>
 

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { Metadata } from "next";
 import { prisma, isDatabaseConfigured } from "./prisma";
 import { DEFAULT_SECTIONS, DEFAULT_SERVICES } from "./cms-defaults";
 import {
@@ -87,7 +88,8 @@ export async function getUploadedMediaAssets() {
   }
 }
 
-function livePublishedWhere() {
+/** Prisma filter guaranteeing only published and non-future-scheduled items match. */
+export function livePublishedWhere() {
   return {
     status: "PUBLISHED" as const,
     OR: [{ publishedAt: null }, { publishedAt: { lte: new Date() } }],
@@ -452,6 +454,291 @@ export async function getCustomPageForPreviewBySlug(slug: string) {
   }
 }
 
+// ─── SEO, Canonicals & Hierarchy Helpers ─────────────────────────────────────
+
+export interface BreadcrumbItem {
+  label: string;
+  path: string;
+}
+
+const KNOWN_ROUTE_LABELS: Record<string, string> = {
+  "/": "Home",
+  "/about": "About",
+  "/services": "Services",
+  "/portfolio": "Portfolio",
+  "/blog": "Blog",
+  "/contact": "Contact",
+  "/privacy": "Privacy Policy",
+  "/terms": "Terms of Service",
+  "/cookies": "Cookie Policy",
+};
+
+/** Returns canonical production base URL without trailing slash. */
+export function getSiteUrl(): string {
+  return (process.env.NEXT_PUBLIC_SITE_URL || "https://jarwix.com").replace(/\/+$/, "");
+}
+
+/** Normalizes any route path to '/' or lowercase '/segment/subsegment'. */
+export function normalizeRoutePath(rawPath: string): string {
+  const clean = rawPath.split(/[?#]/)[0]?.trim() ?? "";
+  if (!clean || clean === "/") return "/";
+  const withLeadingSlash = clean.startsWith("/") ? clean : `/${clean}`;
+  const collapsed = withLeadingSlash.replace(/\/{2,}/g, "/").replace(/\/+$/, "");
+  return collapsed ? collapsed.toLowerCase() : "/";
+}
+
+function segmentToLabel(routePath: string): string {
+  const known = KNOWN_ROUTE_LABELS[routePath];
+  if (known) return known;
+  const segment = routePath.split("/").filter(Boolean).pop() || "Page";
+  return segment
+    .split("-")
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+}
+
+/** Fetches per-route SEO/hierarchy override if configured in DB. */
+export async function getSeoOverride(rawPath: string) {
+  if (!isDatabaseConfigured()) return null;
+  const normalized = normalizeRoutePath(rawPath);
+  try {
+    return await prisma.seoOverride.findUnique({ where: { path: normalized } });
+  } catch (err) {
+    console.error(`[cms/getSeoOverride:${normalized}]`, err);
+    return null;
+  }
+}
+
+/** Lists all configured route SEO overrides ordered by path. */
+export async function getAllSeoOverrides() {
+  if (!isDatabaseConfigured()) return [];
+  try {
+    return await prisma.seoOverride.findMany({ orderBy: { path: "asc" } });
+  } catch (err) {
+    console.error("[cms/getAllSeoOverrides]", err);
+    return [];
+  }
+}
+
+/** Resolves breadcrumb trail using configured SeoOverride parentPath links or URL segments. */
+export async function resolveBreadcrumbTrail(params: {
+  path: string;
+  currentLabel?: string | null;
+  seoOverride?: Awaited<ReturnType<typeof getSeoOverride>>;
+}): Promise<BreadcrumbItem[]> {
+  const normalizedPath = normalizeRoutePath(params.path);
+  const allOverrides = await getAllSeoOverrides();
+  const byPath = new Map(allOverrides.map((row) => [row.path, row]));
+  if (params.seoOverride) {
+    byPath.set(params.seoOverride.path, params.seoOverride);
+  }
+
+  if (normalizedPath === "/") {
+    const homeRow = byPath.get("/");
+    return [{ label: homeRow?.breadcrumbLabel || "Home", path: "/" }];
+  }
+
+  const trail: BreadcrumbItem[] = [];
+  const visited = new Set<string>();
+  let cursor: string | null = normalizedPath;
+
+  for (let depth = 0; depth < 8 && cursor; depth++) {
+    if (visited.has(cursor)) break;
+    visited.add(cursor);
+
+    const row = byPath.get(cursor);
+    if (cursor === "/") {
+      trail.unshift({ label: row?.breadcrumbLabel || "Home", path: "/" });
+      break;
+    }
+
+    const label =
+      cursor === normalizedPath
+        ? row?.breadcrumbLabel?.trim() || params.currentLabel?.trim() || segmentToLabel(cursor)
+        : row?.breadcrumbLabel?.trim() || segmentToLabel(cursor);
+
+    trail.unshift({ label, path: cursor });
+
+    if (row?.parentPath) {
+      cursor = normalizeRoutePath(row.parentPath);
+    } else if (cursor.lastIndexOf("/") > 0) {
+      cursor = cursor.slice(0, cursor.lastIndexOf("/")) || "/";
+    } else {
+      cursor = "/";
+    }
+  }
+
+  if (trail[0]?.path !== "/") {
+    const homeRow = byPath.get("/");
+    trail.unshift({ label: homeRow?.breadcrumbLabel || "Home", path: "/" });
+  }
+
+  return trail;
+}
+
+/** Generates Schema.org BreadcrumbList JSON-LD payload from resolved trail. */
+export function buildBreadcrumbJsonLd(trail: BreadcrumbItem[]) {
+  const siteUrl = getSiteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: trail.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.label,
+      item: item.path === "/" ? siteUrl : `${siteUrl}${item.path}`,
+    })),
+  };
+}
+
+/** Builds Next.js Metadata with explicit canonical, robots, OpenGraph, and Twitter tags merged with SeoOverride. */
+export async function buildRouteMetadata(params: {
+  path: string;
+  fallbackTitle: string;
+  fallbackDescription: string;
+  fallbackOgImages?: { url: string; width?: number; height?: number }[];
+  ogImage?: string | null;
+  fallbackImage?: string | null;
+  badge?: string | null;
+  openGraphType?: "website" | "article";
+  publishedTime?: string | null;
+  modifiedTime?: string | null;
+  authors?: string[];
+  override?: Awaited<ReturnType<typeof getSeoOverride>>;
+}): Promise<Metadata> {
+  const siteUrl = getSiteUrl();
+  const normalizedPath = normalizeRoutePath(params.path);
+  const override =
+    params.override !== undefined ? params.override : await getSeoOverride(normalizedPath);
+
+  const title = override?.seoTitle?.trim() || params.fallbackTitle;
+  const description = override?.seoDescription?.trim() || params.fallbackDescription;
+
+  const rawCanonical = override?.canonicalUrl?.trim();
+  const canonical = rawCanonical
+    ? /^https?:\/\//i.test(rawCanonical)
+      ? rawCanonical
+      : rawCanonical === "/"
+        ? siteUrl
+        : `${siteUrl}${normalizeRoutePath(rawCanonical)}`
+    : normalizedPath === "/"
+      ? siteUrl
+      : `${siteUrl}${normalizedPath}`;
+
+  const images = override?.ogImage
+    ? [{ url: override.ogImage }]
+    : params.fallbackOgImages?.length
+      ? params.fallbackOgImages
+      : buildPageOgImages({
+          ogImage: params.ogImage,
+          fallbackImage: params.fallbackImage,
+          title,
+          subtitle: description,
+          badge: params.badge,
+        });
+
+  const openGraph: Metadata["openGraph"] =
+    params.openGraphType === "article"
+      ? {
+          type: "article",
+          title,
+          description,
+          url: canonical,
+          images,
+          publishedTime: params.publishedTime ?? undefined,
+          modifiedTime: params.modifiedTime ?? undefined,
+          authors: params.authors?.length ? params.authors : undefined,
+        }
+      : {
+          type: "website",
+          title,
+          description,
+          url: canonical,
+          images,
+        };
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    ...(override?.noIndex || override?.noFollow
+      ? {
+          robots: {
+            index: !override.noIndex,
+            follow: !override.noFollow,
+          },
+        }
+      : {}),
+    openGraph,
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: images.map((img) => img.url),
+    },
+  };
+}
+
+/** Builds Schema.org Organization + WebSite JSON-LD nodes for the home page. */
+export function buildOrganizationAndWebsiteJsonLd(params: {
+  seo: SiteSectionMap["site.seo"];
+  nav?: SiteSectionMap["site.nav"];
+  footer?: SiteSectionMap["site.footer"];
+}) {
+  const siteUrl = getSiteUrl();
+  const logoPath = params.seo.ogLogoPath || "/logo.png";
+  const logoUrl = /^https?:\/\//i.test(logoPath)
+    ? logoPath
+    : `${siteUrl}${logoPath.startsWith("/") ? logoPath : `/${logoPath}`}`;
+  const sameAs = (params.footer?.socials ?? [])
+    .map((s) => s.href)
+    .filter((href) => /^https?:\/\//i.test(href));
+
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
+      name: params.seo.siteName,
+      url: siteUrl,
+      logo: logoUrl,
+      ...(params.nav?.contactEmail ? { email: params.nav.contactEmail } : {}),
+      ...(sameAs.length ? { sameAs } : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      url: siteUrl,
+      name: params.seo.siteName,
+      description: params.seo.defaultDescription,
+      publisher: { "@id": `${siteUrl}/#organization` },
+    },
+  ];
+}
+
+/** Builds a WebPage (or override jsonLdType) JSON-LD node for a route. */
+export function buildWebPageJsonLd(params: {
+  path: string;
+  name: string;
+  description: string;
+  defaultType?: string;
+  override?: Awaited<ReturnType<typeof getSeoOverride>>;
+}) {
+  const siteUrl = getSiteUrl();
+  const normalizedPath = normalizeRoutePath(params.path);
+  const url = normalizedPath === "/" ? siteUrl : `${siteUrl}${normalizedPath}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": params.override?.jsonLdType || params.defaultType || "WebPage",
+    "@id": `${url}/#webpage`,
+    url,
+    name: params.override?.seoTitle?.trim() || params.name,
+    description: params.override?.seoDescription?.trim() || params.description,
+    isPartOf: { "@id": `${siteUrl}/#website` },
+  };
+}
+
 /** Loads shared Navbar & Footer CMS config plus published services and nav/footer collections/pages. */
 export async function getSiteChrome() {
   const [nav, footer, services, collections, customPages] = await Promise.all([
@@ -479,7 +766,14 @@ export async function getSiteChrome() {
       })),
   ]
     .sort((a, b) => a.sortOrder - b.sortOrder)
-    .filter((item) => !nav.links.some((l) => l.href === item.href))
+    .filter(
+      (item) =>
+        !nav.links.some(
+          (l) =>
+            l.href === item.href ||
+            l.children?.some((child) => child.href === item.href)
+        )
+    )
     .map(({ label, href }) => ({ label, href }));
 
   const dynamicFooterItems = [
@@ -505,11 +799,11 @@ export async function getSiteChrome() {
   return {
     nav: {
       ...nav,
-      links: [...nav.links, ...dynamicNavItems],
+      links: [...nav.links, ...dynamicNavItems] as SiteSectionMap["site.nav"]["links"],
     },
     footer: {
       ...footer,
-      navLinks: [...footer.navLinks, ...dynamicFooterItems],
+      navLinks: [...footer.navLinks, ...dynamicFooterItems] as SiteSectionMap["site.footer"]["navLinks"],
     },
     serviceLinks: services.map((s) => ({
       label: s.title,

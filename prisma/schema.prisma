@@ -327,6 +327,28 @@ model FormSubmission {
   @@index([status, createdAt])
 }
 
+// ─── CMS: Per-Route SEO Overrides (Canonical, Robots, Hierarchy & Sitemap) ─
+
+model SeoOverride {
+  id                 String   @id @default(cuid())
+  path               String   @unique
+  seoTitle           String?
+  seoDescription     String?  @db.Text
+  canonicalUrl       String?
+  noIndex            Boolean  @default(false)
+  noFollow           Boolean  @default(false)
+  ogImage            String?
+  parentPath         String?
+  breadcrumbLabel    String?
+  showBreadcrumbs    Boolean  @default(false)
+  sitemapPriority    Float?
+  changeFrequency    String?
+  excludeFromSitemap Boolean  @default(false)
+  jsonLdType         String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
 // ─── CMS: MCP Mutation Audit Log ─────────────────────────────────────────────
 
 model CmsAuditLog {

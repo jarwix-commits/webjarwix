@@ -3,6 +3,8 @@ import { RiArrowRightLine, RiCheckLine } from "@remixicon/react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
 import AuditCTA from "./AuditCTA";
+import { PageBreadcrumbs } from "./SeoMarkup";
+import type { BreadcrumbItem } from "@/lib/cms";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
 import type { Collection, CollectionItem } from "@/app/generated/prisma/client";
 
@@ -13,6 +15,7 @@ interface CollectionArchiveViewProps {
   footerData: SiteSectionMap["site.footer"];
   serviceLinks: Array<{ label: string; href: string }>;
   auditData: SiteSectionMap["home.audit"];
+  breadcrumbs?: BreadcrumbItem[];
 }
 
 /** Shared presenter for dynamic collection archive pages (e.g. /products, /courses). */
@@ -23,6 +26,7 @@ export function CollectionArchiveView({
   footerData,
   serviceLinks,
   auditData,
+  breadcrumbs,
 }: CollectionArchiveViewProps) {
   const isGrid = col.layout === "grid";
   const isEditorial = col.layout === "editorial";
@@ -32,6 +36,9 @@ export function CollectionArchiveView({
       <Navbar data={navData} />
       <main className="min-h-screen bg-[#050505] pt-32 pb-24 px-4 sm:px-6 md:px-8 lg:px-12">
         <div className="max-w-site mx-auto w-full">
+          {breadcrumbs && breadcrumbs.length > 1 && (
+            <PageBreadcrumbs trail={breadcrumbs} className="mb-8" />
+          )}
           {/* Header */}
           <div className="mb-16 md:mb-20 text-center max-w-3xl mx-auto">
             {col.tagline && (

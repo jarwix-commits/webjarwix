@@ -8,6 +8,8 @@ import Navbar from "./Navbar";
 import Footer from "./Footer";
 import AuditCTA from "./AuditCTA";
 import AuditModalTrigger from "./AuditModalTrigger";
+import { PageBreadcrumbs } from "./SeoMarkup";
+import type { BreadcrumbItem } from "@/lib/cms";
 import { MarkdownContent } from "@/lib/markdown";
 import { CollectionSpecSchema, type SiteSectionMap } from "@/lib/cms-schemas";
 import type { Collection, CollectionItem } from "@/app/generated/prisma/client";
@@ -21,6 +23,7 @@ interface CollectionItemViewProps {
   serviceLinks: Array<{ label: string; href: string }>;
   auditData: SiteSectionMap["home.audit"];
   isPreview?: boolean;
+  breadcrumbs?: BreadcrumbItem[];
 }
 
 const SpecsArraySchema = z.array(CollectionSpecSchema);
@@ -34,6 +37,7 @@ export function CollectionItemView({
   serviceLinks,
   auditData,
   isPreview = false,
+  breadcrumbs,
 }: CollectionItemViewProps) {
   const parsedSpecs = SpecsArraySchema.safeParse(item.specs);
   const specs = parsedSpecs.success ? parsedSpecs.data : [];
@@ -56,6 +60,9 @@ export function CollectionItemView({
       <Navbar data={navData} />
       <main className="min-h-screen bg-[#050505] pt-32 pb-20 px-4 sm:px-6 md:px-8 lg:px-12">
         <div className="max-w-site mx-auto w-full">
+          {breadcrumbs && breadcrumbs.length > 1 && (
+            <PageBreadcrumbs trail={breadcrumbs} className="mb-6" />
+          )}
           {isPreview && item.status !== "PUBLISHED" && (
             <div
               className="mb-8 rounded-2xl px-4 py-3 text-xs flex items-center justify-between gap-3 max-w-4xl mx-auto"

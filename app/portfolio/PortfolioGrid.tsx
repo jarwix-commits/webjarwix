@@ -69,9 +69,9 @@ export default function PortfolioGrid({ projects }: { projects: Project[] }) {
           
           {/* Text Content */}
           <div className="p-8 sm:p-10">
-            <h3 className="text-2xl sm:text-3xl mb-4 transition-colors duration-300 group-hover:text-[#FF5A1F]" style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}>
+            <h2 className="text-2xl sm:text-3xl mb-4 transition-colors duration-300 group-hover:text-[#FF5A1F]" style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}>
               {project.title}
-            </h3>
+            </h2>
             <p className="text-sm sm:text-base leading-relaxed" style={{ color: "rgba(255,245,240,0.6)" }}>
               {project.description}
             </p>

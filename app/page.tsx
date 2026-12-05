@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
@@ -11,10 +12,26 @@ import Process from "./components/Process";
 import ParticleVortex from "./components/ParticleVortex";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
-import { getSiteChrome, getSiteSection } from "@/lib/cms";
+import { JsonLdScript } from "./components/SeoMarkup";
+import {
+  buildOrganizationAndWebsiteJsonLd,
+  buildRouteMetadata,
+  getSiteChrome,
+  getSiteSection,
+} from "@/lib/cms";
 import type { HomeSectionId } from "@/lib/cms-schemas";
 
 export const revalidate = 60;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSiteSection("site.seo");
+  return buildRouteMetadata({
+    path: "/",
+    fallbackTitle: seo.defaultTitle,
+    fallbackDescription: seo.defaultDescription,
+    badge: seo.siteName,
+  });
+}
 
 export default async function Home() {
   const [
@@ -29,6 +46,7 @@ export default async function Home() {
     process,
     audit,
     contact,
+    seo,
     chrome,
   ] = await Promise.all([
     getSiteSection("home.layout"),
@@ -42,6 +60,7 @@ export default async function Home() {
     getSiteSection("home.process"),
     getSiteSection("home.audit"),
     getSiteSection("home.contact"),
+    getSiteSection("site.seo"),
     getSiteChrome(),
   ]);
 
@@ -62,6 +81,9 @@ export default async function Home() {
 
   return (
     <>
+      <JsonLdScript
+        data={buildOrganizationAndWebsiteJsonLd({ seo, nav, footer })}
+      />
       <Navbar data={nav} />
       <main>
         {layout.sections

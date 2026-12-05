@@ -1,22 +1,58 @@
 import Navbar from "./Navbar";
 import Footer from "./Footer";
-import { getSiteChrome, getSiteSection } from "@/lib/cms";
+import { JsonLdScript } from "./SeoMarkup";
+import {
+  buildBreadcrumbJsonLd,
+  buildWebPageJsonLd,
+  getSeoOverride,
+  getSiteChrome,
+  getSiteSection,
+  resolveBreadcrumbTrail,
+} from "@/lib/cms";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+
+const LEGAL_PATH_MAP: Record<
+  "legal.privacy" | "legal.terms" | "legal.cookies",
+  string
+> = {
+  "legal.privacy": "/privacy",
+  "legal.terms": "/terms",
+  "legal.cookies": "/cookies",
+};
 
 export async function LegalPage({
   sectionKey,
 }: {
   sectionKey: "legal.privacy" | "legal.terms" | "legal.cookies";
 }) {
-  const [data, chrome] = await Promise.all([
+  const routePath = LEGAL_PATH_MAP[sectionKey];
+  const [data, chrome, seoOverride] = await Promise.all([
     getSiteSection(sectionKey),
     getSiteChrome(),
+    getSeoOverride(routePath),
   ]);
 
   const legal: SiteSectionMap["legal.privacy"] = data;
+  const trail = await resolveBreadcrumbTrail({
+    path: routePath,
+    currentLabel: legal.title,
+    seoOverride,
+  });
 
   return (
     <>
+      <JsonLdScript
+        data={[
+          buildWebPageJsonLd({
+            path: routePath,
+            name: legal.title,
+            description: legal.intro,
+            defaultType: "WebPage",
+            override: seoOverride,
+          }),
+          buildBreadcrumbJsonLd(trail),
+        ]}
+      />
       <Navbar data={chrome.nav} />
       <main className="min-h-screen bg-[#050505] pt-36 pb-24 px-4 sm:px-6 md:px-8 lg:px-12">
         <div className="max-w-3xl mx-auto">

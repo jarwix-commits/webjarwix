@@ -5,11 +5,14 @@ import { z } from "zod";
 import { Prisma } from "@/app/generated/prisma/client";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
 import {
+  getAllSeoOverrides,
   getLocalMediaAssets,
   getServiceBySlug,
   getServices,
+  getSiteChrome,
   getSiteSection,
   getUploadedMediaAssets,
+  normalizeRoutePath,
   verifyMediaUrlExists,
 } from "@/lib/cms";
 import { DEFAULT_SECTIONS, DEFAULT_SERVICES } from "@/lib/cms-defaults";
@@ -17,14 +20,26 @@ import {
   CollectionItemSchema,
   CollectionSchema,
   CustomPageSchema,
+  CustomPageSlugSchema,
   IsoDatetimeOptionalSchema,
+  JsonLdTypeSchema,
+  NavLinkSchema,
   PUBLIC_ROUTES,
   RedirectSchema,
+  RESERVED_COLLECTION_SLUGS,
+  SafeHrefOrPathSchema,
   SECTION_REGISTRY,
+  SeoOverrideSchema,
+  SeoRoutePathSchema,
   ServiceContentSchema,
+  SitemapFrequencySchema,
   type SiteSectionKey,
 } from "@/lib/cms-schemas";
 import { createDraftPreviewToken, createPreviewToken } from "@/lib/mcp/auth";
+import {
+  buildSiteSeoAuditReport,
+  resolveSinglePageSeo,
+} from "@/lib/mcp/seo-audit";
 
 export interface CreateJarwixMcpOptions {
   /** Callback to invalidate Next.js ISR paths after CMS mutations. */
@@ -504,6 +519,7 @@ export function createJarwixMcpServer(options: CreateJarwixMcpOptions = {}) {
           collections,
           collectionItems,
           customPages,
+          seoOverrides,
           uploadedMediaAssets,
           redirects,
           formSubmissions,
@@ -518,6 +534,7 @@ export function createJarwixMcpServer(options: CreateJarwixMcpOptions = {}) {
           prisma.collection.count(),
           prisma.collectionItem.count(),
           prisma.customPage.count(),
+          prisma.seoOverride.count(),
           prisma.mediaAsset.count(),
           prisma.redirect.count(),
           prisma.formSubmission.count(),
@@ -537,6 +554,7 @@ export function createJarwixMcpServer(options: CreateJarwixMcpOptions = {}) {
             collections,
             collectionItems,
             customPages,
+            seoOverrides,
             uploadedMediaAssets,
             redirects,
             formSubmissions,
@@ -2622,7 +2640,7 @@ export function createJarwixMcpServer(options: CreateJarwixMcpOptions = {}) {
     {
       title: "Rollback CMS Change from Audit Log",
       description:
-        "Restores an entity (SiteSection, Service, Post, Project, Collection, CollectionItem, CustomPage, Redirect) back to the exact 'before' snapshot recorded in CmsAuditLog.",
+        "Restores an entity (SiteSection, Service, Post, Project, Collection, CollectionItem, CustomPage, Redirect, SeoOverride) back to the exact 'before' snapshot recorded in CmsAuditLog.",
       inputSchema: {
         logId: z.string().min(1).describe("The id of the CmsAuditLog entry from list_audit_logs."),
       },
@@ -2923,6 +2941,45 @@ export function createJarwixMcpServer(options: CreateJarwixMcpOptions = {}) {
         } else {
           return errorResult("No usable 'before' snapshot found for Redirect rollback.");
         }
+      } else if (log.entity === "SeoOverride") {
+        const existing = await prisma.seoOverride.findUnique({ where: { id: log.entityId } });
+        currentBeforeRollback = existing;
+        if (log.action === "CREATE") {
+          if (existing) {
+            await prisma.seoOverride.delete({ where: { id: existing.id } });
+            invalidatePaths.add(existing.path);
+          }
+          restoredAfterRollback = null;
+        } else if (beforeObj) {
+          const payload = {
+            path: String(beforeObj.path),
+            seoTitle: (beforeObj.seoTitle as string | null) ?? null,
+            seoDescription: (beforeObj.seoDescription as string | null) ?? null,
+            canonicalUrl: (beforeObj.canonicalUrl as string | null) ?? null,
+            noIndex: Boolean(beforeObj.noIndex),
+            noFollow: Boolean(beforeObj.noFollow),
+            ogImage: (beforeObj.ogImage as string | null) ?? null,
+            parentPath: (beforeObj.parentPath as string | null) ?? null,
+            breadcrumbLabel: (beforeObj.breadcrumbLabel as string | null) ?? null,
+            showBreadcrumbs: Boolean(beforeObj.showBreadcrumbs),
+            sitemapPriority:
+              typeof beforeObj.sitemapPriority === "number"
+                ? beforeObj.sitemapPriority
+                : null,
+            changeFrequency: (beforeObj.changeFrequency as string | null) ?? null,
+            excludeFromSitemap: Boolean(beforeObj.excludeFromSitemap),
+            jsonLdType: (beforeObj.jsonLdType as string | null) ?? null,
+          };
+          const restored = await prisma.seoOverride.upsert({
+            where: { id: log.entityId },
+            create: { id: log.entityId, ...payload },
+            update: payload,
+          });
+          invalidatePaths.add(restored.path);
+          restoredAfterRollback = restored;
+        } else {
+          return errorResult("No usable 'before' snapshot found for SeoOverride rollback.");
+        }
       } else {
         return errorResult(`Rollback is not supported for audit log entity "${log.entity}".`);
       }
@@ -3140,6 +3197,629 @@ export function createJarwixMcpServer(options: CreateJarwixMcpOptions = {}) {
         before: existing,
       });
       return jsonResult({ deleted: true, id });
+    }
+  );
+
+  // ── SEO, Canonicals & Hierarchy Tools ──────────────────────────────────────
+
+  server.registerTool(
+    "audit_site_seo_and_hierarchy",
+    {
+      title: "Audit Website SEO, Canonicals & Hierarchy",
+      description:
+        "Analyzes all public routes, canonical URLs, noindex/sitemap status, duplicate titles/descriptions, orphan pages, navigation dropdown structure, breadcrumb ancestry, and CustomPage heading hierarchy (H1/H2/H3).",
+      inputSchema: {
+        includeDrafts: z
+          .boolean()
+          .optional()
+          .default(false)
+          .describe("Include unpublished/scheduled BlogPosts, CollectionItems, and CustomPages in the route table."),
+      },
+    },
+    async ({ includeDrafts }) => {
+      if (!isDatabaseConfigured()) return errorResult("DATABASE_URL is not configured.");
+      try {
+        const report = await buildSiteSeoAuditReport({ includeDrafts });
+        return jsonResult(report);
+      } catch (err) {
+        return errorResult("Failed to run SEO & hierarchy audit.", String(err));
+      }
+    }
+  );
+
+  server.registerTool(
+    "list_seo_rules",
+    {
+      title: "List Route SEO & Canonical Rules",
+      description:
+        "Lists all configured per-route SeoOverride rules (canonicals, robots noIndex/noFollow, parentPath hierarchy, breadcrumb labels, sitemap priority/exclusion, JSON-LD types).",
+      inputSchema: {
+        search: z.string().optional().describe("Optional substring filter on path, title, or parentPath."),
+      },
+    },
+    async ({ search }) => {
+      if (!isDatabaseConfigured()) return errorResult("DATABASE_URL is not configured.");
+      const overrides = await getAllSeoOverrides();
+      const q = search?.trim().toLowerCase();
+      const filtered = q
+        ? overrides.filter(
+            (o) =>
+              o.path.toLowerCase().includes(q) ||
+              (o.seoTitle?.toLowerCase().includes(q) ?? false) ||
+              (o.parentPath?.toLowerCase().includes(q) ?? false)
+          )
+        : overrides;
+      return jsonResult({ count: filtered.length, rules: filtered });
+    }
+  );
+
+  server.registerTool(
+    "get_page_seo",
+    {
+      title: "Inspect Effective SEO & Breadcrumbs for Any Route",
+      description:
+        "Resolves effective title, description, canonical URL, robots directives, JSON-LD BreadcrumbList, and raw SeoOverride rule for any built-in or dynamic route (e.g. '/', '/about', '/services/web-seo', '/notification').",
+      inputSchema: {
+        path: SeoRoutePathSchema.describe("Route path starting with '/' (e.g. '/' or '/about')."),
+      },
+    },
+    async ({ path: rawPath }) => {
+      if (!isDatabaseConfigured()) return errorResult("DATABASE_URL is not configured.");
+      const parsedPath = SeoRoutePathSchema.safeParse(normalizeRoutePath(rawPath));
+      if (!parsedPath.success) {
+        return errorResult("Invalid route path.", parsedPath.error.flatten());
+      }
+      const details = await resolveSinglePageSeo(parsedPath.data);
+      return jsonResult(details);
+    }
+  );
+
+  server.registerTool(
+    "upsert_seo_rule",
+    {
+      title: "Set Canonical, Robots, Parent Hierarchy & Sitemap Rule",
+      description:
+        "Creates or updates a per-route SeoOverride rule for any static or dynamic URL path. Preserves omitted fields on update; pass explicit null to clear an optional field.",
+      inputSchema: {
+        path: SeoRoutePathSchema.describe("Target route path (e.g. '/', '/about', '/services/web-seo', '/offers/q4')."),
+        seoTitle: z.string().max(160).optional().nullable(),
+        seoDescription: z.string().max(320).optional().nullable(),
+        canonicalUrl: SafeHrefOrPathSchema.optional().nullable().describe("Self-referencing path or full https:// canonical URL."),
+        noIndex: z.boolean().optional(),
+        noFollow: z.boolean().optional(),
+        ogImage: SafeHrefOrPathSchema.optional().nullable(),
+        parentPath: SeoRoutePathSchema.optional().nullable().describe("Parent route path for BreadcrumbList hierarchy (e.g. '/services')."),
+        breadcrumbLabel: z.string().max(80).optional().nullable(),
+        showBreadcrumbs: z.boolean().optional(),
+        sitemapPriority: z.number().min(0).max(1).optional().nullable(),
+        changeFrequency: SitemapFrequencySchema.optional().nullable(),
+        excludeFromSitemap: z.boolean().optional(),
+        jsonLdType: JsonLdTypeSchema.optional().nullable(),
+      },
+    },
+    async (rawInput) => {
+      if (!isDatabaseConfigured()) return errorResult("DATABASE_URL is not configured.");
+
+      const normalizedPath = normalizeRoutePath(rawInput.path);
+      const existing = await prisma.seoOverride.findUnique({
+        where: { path: normalizedPath },
+      });
+
+      const pickOptional = <T,>(
+        incoming: T | null | undefined,
+        prev: T | null | undefined
+      ): T | null => (incoming !== undefined ? incoming : (prev ?? null));
+
+      const normalizedParent =
+        rawInput.parentPath !== undefined
+          ? rawInput.parentPath === null
+            ? null
+            : normalizeRoutePath(rawInput.parentPath)
+          : (existing?.parentPath ?? null);
+
+      const candidate = {
+        path: normalizedPath,
+        seoTitle: pickOptional(rawInput.seoTitle, existing?.seoTitle),
+        seoDescription: pickOptional(rawInput.seoDescription, existing?.seoDescription),
+        canonicalUrl: pickOptional(rawInput.canonicalUrl, existing?.canonicalUrl),
+        noIndex: rawInput.noIndex ?? existing?.noIndex ?? false,
+        noFollow: rawInput.noFollow ?? existing?.noFollow ?? false,
+        ogImage: pickOptional(rawInput.ogImage, existing?.ogImage),
+        parentPath: normalizedParent,
+        breadcrumbLabel: pickOptional(rawInput.breadcrumbLabel, existing?.breadcrumbLabel),
+        showBreadcrumbs: rawInput.showBreadcrumbs ?? existing?.showBreadcrumbs ?? false,
+        sitemapPriority: pickOptional(rawInput.sitemapPriority, existing?.sitemapPriority),
+        changeFrequency: pickOptional(
+          rawInput.changeFrequency,
+          existing?.changeFrequency as z.infer<typeof SitemapFrequencySchema> | null | undefined
+        ),
+        excludeFromSitemap:
+          rawInput.excludeFromSitemap ?? existing?.excludeFromSitemap ?? false,
+        jsonLdType: pickOptional(
+          rawInput.jsonLdType,
+          existing?.jsonLdType as z.infer<typeof JsonLdTypeSchema> | null | undefined
+        ),
+      };
+
+      const parsed = SeoOverrideSchema.safeParse(candidate);
+      if (!parsed.success) {
+        return errorResult("Validation failed for SeoOverride rule.", parsed.error.flatten());
+      }
+      const input = parsed.data;
+
+      if (input.parentPath) {
+        if (input.parentPath === input.path) {
+          return errorResult("parentPath cannot equal path.");
+        }
+        const allRules = await prisma.seoOverride.findMany({
+          select: { path: true, parentPath: true },
+        });
+        const parentLookup = new Map(allRules.map((r) => [r.path, r.parentPath]));
+        parentLookup.set(input.path, input.parentPath);
+        let cursor: string | null | undefined = input.parentPath;
+        const visited = new Set<string>([input.path]);
+        for (let i = 0; i < 16 && cursor; i++) {
+          if (visited.has(cursor)) {
+            return errorResult(
+              `Hierarchy cycle detected: parentPath chain from "${input.parentPath}" loops back through "${cursor}".`
+            );
+          }
+          visited.add(cursor);
+          cursor = parentLookup.get(cursor) ?? null;
+        }
+      }
+
+      if (input.ogImage && !(await verifyMediaUrlExists(input.ogImage))) {
+        return errorResult(`Invalid or missing ogImage asset "${input.ogImage}".`);
+      }
+
+      const saved = await prisma.seoOverride.upsert({
+        where: { path: input.path },
+        create: input,
+        update: input,
+      });
+
+      await writeAuditLog({
+        actor,
+        tool: "upsert_seo_rule",
+        entity: "SeoOverride",
+        entityId: saved.id,
+        action: existing ? "UPDATE" : "CREATE",
+        before: existing,
+        after: saved,
+      });
+
+      const pathsToRevalidate = [saved.path, "/sitemap.xml", "/opengraph-image"];
+      if (saved.parentPath) pathsToRevalidate.push(saved.parentPath);
+      const revalidated = await revalidate(pathsToRevalidate);
+
+      return jsonResult({ saved: true, rule: saved, revalidated });
+    }
+  );
+
+  server.registerTool(
+    "delete_seo_rule",
+    {
+      title: "Delete Route SEO Rule",
+      description:
+        "Deletes a per-route SeoOverride rule, restoring the route to automatic defaults (canonical self-reference, index/follow, default breadcrumb tree). Snapshot saved in CmsAuditLog.",
+      inputSchema: {
+        path: SeoRoutePathSchema.describe("Normalized route path of the rule to delete."),
+      },
+    },
+    async ({ path: rawPath }) => {
+      if (!isDatabaseConfigured()) return errorResult("DATABASE_URL is not configured.");
+      const normalized = normalizeRoutePath(rawPath);
+      const existing = await prisma.seoOverride.findUnique({
+        where: { path: normalized },
+      });
+      if (!existing) return errorResult(`SeoOverride for "${normalized}" not found.`);
+
+      await prisma.seoOverride.delete({ where: { id: existing.id } });
+      await writeAuditLog({
+        actor,
+        tool: "delete_seo_rule",
+        entity: "SeoOverride",
+        entityId: existing.id,
+        action: "DELETE",
+        before: existing,
+      });
+
+      const revalidated = await revalidate([normalized, "/sitemap.xml", ...PUBLIC_ROUTES]);
+      return jsonResult({ deleted: true, path: normalized, revalidated });
+    }
+  );
+
+  server.registerTool(
+    "get_navigation_hierarchy",
+    {
+      title: "Get Header & Footer Navigation Hierarchy",
+      description:
+        "Inspects configured header dropdown navigation (site.nav), footer navigation (site.footer), dynamic showInNav/showInFooter items, and service links.",
+      inputSchema: {},
+    },
+    async () => {
+      const chrome = await getSiteChrome();
+      const rawNav = await getSiteSection("site.nav");
+      const rawFooter = await getSiteSection("site.footer");
+      return jsonResult({
+        header: {
+          configuredLinks: rawNav.links,
+          effectiveLinksWithAutoItems: chrome.nav.links,
+        },
+        footer: {
+          configuredNavLinks: rawFooter.navLinks,
+          effectiveNavLinksWithAutoItems: chrome.footer.navLinks,
+          serviceLinks: chrome.serviceLinks,
+          policies: chrome.footer.policies,
+        },
+      });
+    }
+  );
+
+  server.registerTool(
+    "update_navigation_hierarchy",
+    {
+      title: "Reorder or Nest Header & Footer Navigation Links",
+      description:
+        "Reorders, renames, or creates nested dropdown sub-links (children: [{ label, href }]) in site.nav and/or site.footer cleanly in one call.",
+      inputSchema: {
+        headerLinks: z
+          .array(NavLinkSchema)
+          .min(1)
+          .max(12)
+          .optional()
+          .describe("Full ordered array of header links; items may contain optional `children` dropdown links."),
+        footerLinks: z
+          .array(NavLinkSchema)
+          .min(1)
+          .max(15)
+          .optional()
+          .describe("Full ordered array of footer navigation links."),
+      },
+    },
+    async ({ headerLinks, footerLinks }) => {
+      if (!isDatabaseConfigured()) return errorResult("DATABASE_URL is not configured.");
+      if (!headerLinks && !footerLinks) {
+        return errorResult("Provide headerLinks and/or footerLinks to update navigation hierarchy.");
+      }
+
+      const updatedSections: string[] = [];
+
+      if (headerLinks) {
+        const currentNav = await getSiteSection("site.nav");
+        const candidateNav = { ...currentNav, links: headerLinks };
+        const parsedNav = SECTION_REGISTRY["site.nav"].schema.safeParse(candidateNav);
+        if (!parsedNav.success) {
+          return errorResult("Invalid headerLinks payload.", parsedNav.error.flatten());
+        }
+        const existingRow = await prisma.siteSection.findUnique({ where: { key: "site.nav" } });
+        const saved = await prisma.siteSection.upsert({
+          where: { key: "site.nav" },
+          create: {
+            key: "site.nav",
+            title: SECTION_REGISTRY["site.nav"].title,
+            content: toInputJson(parsedNav.data),
+            published: true,
+          },
+          update: {
+            content: toInputJson(parsedNav.data),
+            published: true,
+          },
+        });
+        await writeAuditLog({
+          actor,
+          tool: "update_navigation_hierarchy",
+          entity: "SiteSection",
+          entityId: "site.nav",
+          action: existingRow ? "UPDATE" : "CREATE",
+          before: existingRow?.content ?? null,
+          after: saved.content,
+        });
+        updatedSections.push("site.nav");
+      }
+
+      if (footerLinks) {
+        const currentFooter = await getSiteSection("site.footer");
+        const candidateFooter = { ...currentFooter, navLinks: footerLinks };
+        const parsedFooter = SECTION_REGISTRY["site.footer"].schema.safeParse(candidateFooter);
+        if (!parsedFooter.success) {
+          return errorResult("Invalid footerLinks payload.", parsedFooter.error.flatten());
+        }
+        const existingRow = await prisma.siteSection.findUnique({ where: { key: "site.footer" } });
+        const saved = await prisma.siteSection.upsert({
+          where: { key: "site.footer" },
+          create: {
+            key: "site.footer",
+            title: SECTION_REGISTRY["site.footer"].title,
+            content: toInputJson(parsedFooter.data),
+            published: true,
+          },
+          update: {
+            content: toInputJson(parsedFooter.data),
+            published: true,
+          },
+        });
+        await writeAuditLog({
+          actor,
+          tool: "update_navigation_hierarchy",
+          entity: "SiteSection",
+          entityId: "site.footer",
+          action: existingRow ? "UPDATE" : "CREATE",
+          before: existingRow?.content ?? null,
+          after: saved.content,
+        });
+        updatedSections.push("site.footer");
+      }
+
+      const revalidated = await revalidate([...PUBLIC_ROUTES, "/sitemap.xml"]);
+      return jsonResult({ updated: true, updatedSections, revalidated });
+    }
+  );
+
+  server.registerTool(
+    "move_page",
+    {
+      title: "Move or Reparent Custom Page URL",
+      description:
+        "Atomically moves a CustomPage from fromSlug to toSlug (supports nested paths like 'solutions/notification'), optionally creates a 308 redirect, updates site.nav/site.footer hrefs, and migrates matching SeoOverride rules.",
+      inputSchema: {
+        fromSlug: z
+          .string()
+          .trim()
+          .min(2)
+          .max(160)
+          .describe("Existing CustomPage slug (with or without leading slash)."),
+        toSlug: CustomPageSlugSchema.describe(
+          "New CustomPage slug (e.g. 'solutions/notification'). First segment cannot collide with built-in routes (services, blog, about, contact, portfolio, api, etc.)."
+        ),
+        createRedirect: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe("Create an active permanent 308 redirect from /fromSlug to /toSlug."),
+        updateNavigation: z
+          .boolean()
+          .optional()
+          .default(true)
+          .describe("Update matching href links in site.nav, site.footer, and SeoOverride paths/parentPaths."),
+      },
+    },
+    async ({ fromSlug: rawFrom, toSlug, createRedirect, updateNavigation }) => {
+      if (!isDatabaseConfigured()) return errorResult("DATABASE_URL is not configured.");
+
+      const fromSlug = rawFrom.trim().replace(/^\/+|\/+$/g, "").toLowerCase();
+      if (!fromSlug) return errorResult("fromSlug cannot be empty.");
+      if (fromSlug === toSlug) return errorResult("fromSlug and toSlug are already identical.");
+      if (RESERVED_COLLECTION_SLUGS.has(toSlug.split("/")[0])) {
+        return errorResult(`Cannot move page under reserved segment "${toSlug.split("/")[0]}".`);
+      }
+
+      const existing = await prisma.customPage.findUnique({ where: { slug: fromSlug } });
+      if (!existing) {
+        return errorResult(`CustomPage "${fromSlug}" not found.`);
+      }
+
+      const targetCollision = await prisma.customPage.findUnique({ where: { slug: toSlug } });
+      if (targetCollision) {
+        return errorResult(`Another CustomPage already exists at "${toSlug}".`);
+      }
+
+      if (!toSlug.includes("/")) {
+        const colCollision = await prisma.collection.findUnique({ where: { slug: toSlug } });
+        if (colCollision) {
+          return errorResult(`A Collection already exists at "${toSlug}".`);
+        }
+      }
+
+      const oldPath = `/${fromSlug}`;
+      const newPath = `/${toSlug}`;
+
+      const [currentNavSection, currentFooterSection] = updateNavigation
+        ? await Promise.all([getSiteSection("site.nav"), getSiteSection("site.footer")])
+        : [null, null];
+
+      const rewriteLinks = (
+        links: Array<z.infer<typeof NavLinkSchema>>
+      ): { links: Array<z.infer<typeof NavLinkSchema>>; changed: boolean } => {
+        let changed = false;
+        const mapped = links.map((link) => {
+          let linkChanged = false;
+          const nextHref =
+            normalizeRoutePath(link.href) === oldPath
+              ? ((linkChanged = true), newPath)
+              : link.href;
+          const nextChildren = link.children?.map((child) => {
+            if (normalizeRoutePath(child.href) === oldPath) {
+              linkChanged = true;
+              return { ...child, href: newPath };
+            }
+            return child;
+          });
+          if (linkChanged) changed = true;
+          return linkChanged ? { ...link, href: nextHref, children: nextChildren } : link;
+        });
+        return { links: mapped, changed };
+      };
+
+      const txResult = await prisma.$transaction(async (tx) => {
+        const movedPage = await tx.customPage.update({
+          where: { id: existing.id },
+          data: { slug: toSlug },
+        });
+
+        // Deactivate any reverse redirect on the target URL to avoid loops
+        const reverseRedirect = await tx.redirect.findUnique({ where: { source: newPath } });
+        if (reverseRedirect && reverseRedirect.active && normalizeRoutePath(reverseRedirect.destination) === oldPath) {
+          await tx.redirect.update({
+            where: { id: reverseRedirect.id },
+            data: { active: false },
+          });
+        }
+
+        let createdRedirect: Awaited<ReturnType<typeof prisma.redirect.upsert>> | null = null;
+        let previousRedirect: Awaited<ReturnType<typeof prisma.redirect.findUnique>> = null;
+        if (createRedirect) {
+          previousRedirect = await tx.redirect.findUnique({ where: { source: oldPath } });
+          createdRedirect = await tx.redirect.upsert({
+            where: { source: oldPath },
+            create: {
+              source: oldPath,
+              destination: newPath,
+              permanent: true,
+              active: true,
+            },
+            update: {
+              destination: newPath,
+              permanent: true,
+              active: true,
+            },
+          });
+        }
+
+        const updatedSeoOverrides: string[] = [];
+        const navUpdates: Array<{
+          key: string;
+          before: unknown;
+          after: unknown;
+          hadRow: boolean;
+        }> = [];
+
+        if (updateNavigation) {
+          const oldSeo = await tx.seoOverride.findUnique({ where: { path: oldPath } });
+          const targetSeo = await tx.seoOverride.findUnique({ where: { path: newPath } });
+          if (oldSeo && !targetSeo) {
+            await tx.seoOverride.update({
+              where: { id: oldSeo.id },
+              data: { path: newPath },
+            });
+            updatedSeoOverrides.push(newPath);
+          }
+
+          const childrenRes = await tx.seoOverride.updateMany({
+            where: { parentPath: oldPath },
+            data: { parentPath: newPath },
+          });
+          if (childrenRes.count > 0) {
+            updatedSeoOverrides.push(`parentPath(${childrenRes.count})`);
+          }
+
+          if (currentNavSection) {
+            const nextNavLinks = rewriteLinks(currentNavSection.links);
+            if (nextNavLinks.changed) {
+              const existingNav = await tx.siteSection.findUnique({
+                where: { key: "site.nav" },
+              });
+              const updatedNav = { ...currentNavSection, links: nextNavLinks.links };
+              await tx.siteSection.upsert({
+                where: { key: "site.nav" },
+                create: {
+                  key: "site.nav",
+                  title: SECTION_REGISTRY["site.nav"].title,
+                  content: toInputJson(updatedNav),
+                  published: true,
+                },
+                update: { content: toInputJson(updatedNav) },
+              });
+              navUpdates.push({
+                key: "site.nav",
+                before: existingNav?.content ?? null,
+                after: updatedNav,
+                hadRow: Boolean(existingNav),
+              });
+            }
+          }
+
+          if (currentFooterSection) {
+            const nextFooterLinks = rewriteLinks(currentFooterSection.navLinks);
+            if (nextFooterLinks.changed) {
+              const existingFooter = await tx.siteSection.findUnique({
+                where: { key: "site.footer" },
+              });
+              const updatedFooter = {
+                ...currentFooterSection,
+                navLinks: nextFooterLinks.links,
+              };
+              await tx.siteSection.upsert({
+                where: { key: "site.footer" },
+                create: {
+                  key: "site.footer",
+                  title: SECTION_REGISTRY["site.footer"].title,
+                  content: toInputJson(updatedFooter),
+                  published: true,
+                },
+                update: { content: toInputJson(updatedFooter) },
+              });
+              navUpdates.push({
+                key: "site.footer",
+                before: existingFooter?.content ?? null,
+                after: updatedFooter,
+                hadRow: Boolean(existingFooter),
+              });
+            }
+          }
+        }
+
+        return {
+          movedPage,
+          createdRedirect,
+          previousRedirect,
+          updatedSeoOverrides,
+          navUpdates,
+        };
+      });
+
+      await writeAuditLog({
+        actor,
+        tool: "move_page",
+        entity: "CustomPage",
+        entityId: existing.id,
+        action: "UPDATE",
+        before: existing,
+        after: txResult.movedPage,
+      });
+
+      if (txResult.createdRedirect) {
+        await writeAuditLog({
+          actor,
+          tool: "move_page",
+          entity: "Redirect",
+          entityId: txResult.createdRedirect.id,
+          action: txResult.previousRedirect ? "UPDATE" : "CREATE",
+          before: txResult.previousRedirect,
+          after: txResult.createdRedirect,
+        });
+      }
+
+      for (const navUpdate of txResult.navUpdates) {
+        await writeAuditLog({
+          actor,
+          tool: "move_page",
+          entity: "SiteSection",
+          entityId: navUpdate.key,
+          action: navUpdate.hadRow ? "UPDATE" : "CREATE",
+          before: navUpdate.before,
+          after: navUpdate.after,
+        });
+      }
+
+      const revalidated = await revalidate([
+        oldPath,
+        newPath,
+        ...PUBLIC_ROUTES,
+        "/sitemap.xml",
+      ]);
+
+      return jsonResult({
+        moved: true,
+        fromPath: oldPath,
+        toPath: newPath,
+        pageId: txResult.movedPage.id,
+        redirectCreated: txResult.createdRedirect,
+        navUpdated: txResult.navUpdates.map((u) => u.key),
+        seoOverridesMigrated: txResult.updatedSeoOverrides,
+        revalidated,
+      });
     }
   );
 
