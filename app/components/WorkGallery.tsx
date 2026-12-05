@@ -5,38 +5,30 @@ import Image from "next/image";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-// 3×3 grid — index 4 (center) is the featured zoom card
-const cells = [
-  { src: "/generated_image/webp/data-sphere.webp", label: "Analytics" },
-  { src: "/generated_image/webp/lone-figure-holding-single-glowing-megaphone-dark-background-amber-beam-of-light-minimal.webp", label: "Digital Campaigns" },
-  { src: "/generated_image/webp/three-figures-around-one-lit-table-on-cliff-top-dark-sky-amber-glow-minimal.webp", label: "Team Strategy" },
-  { src: "/generated_image/webp/single-glowing-letterform-carved-in-dark-stone-wall-amber-backlight-vast-empty-space.webp", label: "Brand Design" },
-  // ── CENTER FEATURED ──
-  { 
-    src: "/generated_image/webp/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial.webp", 
-    fgSrc: "/generated_image/webp/lone-engineer-on-dark-hilltop-single-massive-glowing-machine-rising-behind-them-amber-and-gold-light-epic-scale-vast-sky-isometric-aerial-Topaz-Gigapixel.webp",
-    label: "Growth Engine", 
-    featured: true 
-  },
-  { src: "/generated_image/webp/lone-figure-at-single-illuminated-war-table-in-dark-room-amber-light-deep-shadows.webp", label: "Campaign Planning" },
-  { src: "/generated_image/webp/single-robot-hand-reaching-toward-one-point-of-amber-light-in-dark-void-minimal.webp", label: "AI Automation" },
-  { src: "/generated_image/webp/tiny-person-floating-in-dark-galaxy-of-sparse-amber-light-particles-minimal-vast-space.webp", label: "Data & Insights" },
-  { src: "/generated_image/webp/artist-standing-before-single-enormous-blank-canvas-glowing-amber-dark-studio-minimal.webp", label: "Creative Direction" },
-];
-
-export default function WorkGallery() {
+export default function WorkGallery({
+  data = DEFAULT_SECTIONS["home.work"],
+}: {
+  data?: SiteSectionMap["home.work"];
+}) {
+  const cells = data.cells;
   const sectionRef = useRef<HTMLElement>(null);
   const desktopRef = useRef<HTMLDivElement>(null);
   const featuredRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      // Zoom animation desktop-only — mobile shows static grid
-      if (prefersReduced || window.innerWidth < 768) return;
+      // Zoom animation desktop-only when motion is enabled
+      if (reduceMotion || window.innerWidth < 768) {
+        revealMotionElements(sectionRef.current, ".wg-text-anim");
+        return;
+      }
 
       const featured = featuredRef.current;
       const desktop = desktopRef.current;
@@ -78,7 +70,7 @@ export default function WorkGallery() {
 
       // (Animations removed per request)
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
@@ -92,7 +84,7 @@ export default function WorkGallery() {
           className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-5 text-center"
           style={{ color: "rgba(255,90,31,0.7)" }}
         >
-          Our work
+          {data.eyebrow}
         </p>
         <div className="grid grid-cols-2 gap-2">
           {cells.map((cell, i) => (
@@ -130,7 +122,7 @@ export default function WorkGallery() {
           className="text-[10px] tracking-[0.22em] uppercase font-semibold"
           style={{ color: "rgba(255,90,31,0.7)" }}
         >
-          Our work
+          {data.eyebrow}
         </p>
       </div>
 
@@ -175,13 +167,13 @@ export default function WorkGallery() {
                     className="wg-text-anim text-[10px] tracking-[0.22em] uppercase font-semibold mb-2"
                     style={{ color: "rgba(255,90,31,0.8)" }}
                   >
-                    Jarwix
+                    {data.brandTitle}
                   </p>
                   <h2
-                    className="wg-text-anim text-2xl sm:text-4xl md:text-5xl text-center leading-[0.9] px-4"
+                    className="wg-text-anim text-2xl sm:text-4xl md:text-5xl text-center leading-[0.9] px-4 whitespace-pre-line"
                     style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
                   >
-                    Growth.<br />By design.
+                    {data.subtitle}
                   </h2>
                 </div>
               )}

@@ -16,6 +16,7 @@ import {
 import type { RemixiconComponentType } from "@remixicon/react";
 import { DEFAULT_SECTIONS, DEFAULT_SERVICES } from "@/lib/cms-defaults";
 import type { ServiceContent, ServiceIconName, SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -34,13 +35,17 @@ export default function Services({
   services?: ServiceContent[];
 }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(
+          sectionRef.current,
+          ".services-label, .services-heading span, .service-card"
+        );
+        return;
+      }
 
       gsap.fromTo(
         ".services-label",
@@ -71,18 +76,18 @@ export default function Services({
         }
       );
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
     <section
       id="services"
       ref={sectionRef}
-      className="relative bg-black py-20 sm:py-28 md:py-36 px-4 sm:px-6 md:px-8"
+      className="relative bg-black py-20 sm:py-28 md:py-36 px-4 sm:px-6 md:px-8 lg:px-12"
     >
       <div className="bg-noise absolute inset-0 opacity-[0.12] pointer-events-none" />
 
-      <div className="relative z-10 max-w-7xl mx-auto">
+      <div className="relative z-10 max-w-site mx-auto w-full">
         {/* Header */}
         <div className="mb-12 sm:mb-16 md:mb-20">
           <p
@@ -213,7 +218,7 @@ export default function Services({
                 className="inline-flex items-center gap-1.5 text-xs mt-5 group/link hover:gap-2.5 transition-all duration-200"
                 style={{ color: "#FF5A1F" }}
               >
-                Learn more
+                {section.cardCtaLabel}
                 <RiArrowRightLine size={12} className="-rotate-45 transition-transform duration-200 group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5" />
               </Link>
             </div>

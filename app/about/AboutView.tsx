@@ -9,6 +9,7 @@ import Image from "next/image";
 import { RiArrowRightLine, RiCheckLine } from "@remixicon/react";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "../components/MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -20,11 +21,21 @@ export default function AboutView({
   const pageRef = useRef<HTMLDivElement>(null);
   const counterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const { stats, values, milestones } = data;
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(
+          pageRef.current,
+          ".ab-hero-label, .ab-split-char, .ab-hero-sub, .ab-stat-card, .ab-value-card, .ab-milestone, .ab-img, .ab-story-text, .ab-story-img"
+        );
+        stats.forEach((stat, i) => {
+          const el = counterRefs.current[i];
+          if (el) el.textContent = `${stat.value}${stat.suffix}`;
+        });
+        return;
+      }
 
       const isLoaderActive = document.querySelector(".ldr-tagline") !== null;
       const initialDelay = isLoaderActive ? 2.6 : 0.1;
@@ -131,7 +142,7 @@ export default function AboutView({
         }
       );
     },
-    { scope: pageRef }
+    { scope: pageRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   const splitChars = (text: string, highlightWord?: string) => {
@@ -155,7 +166,7 @@ export default function AboutView({
   return (
     <div ref={pageRef} className="bg-black min-h-screen">
       {/* ── Hero ───────────────────────────────────────────────────── */}
-      <section className="relative min-h-[70vh] flex flex-col justify-end px-4 sm:px-8 md:px-12 pb-16 sm:pb-24 pt-36 sm:pt-44 overflow-hidden">
+      <section className="relative min-h-[70vh] flex flex-col justify-end px-4 sm:px-6 md:px-8 lg:px-12 pb-16 sm:pb-24 pt-36 sm:pt-44 overflow-hidden">
         <div
           className="absolute inset-0 z-0 pointer-events-none opacity-40 mix-blend-screen"
           style={{
@@ -182,7 +193,7 @@ export default function AboutView({
         />
         <div className="bg-noise absolute inset-0 opacity-[0.07] pointer-events-none z-0" />
 
-        <div className="relative z-10 max-w-7xl mx-auto w-full">
+        <div className="relative z-10 max-w-site mx-auto w-full">
           <p
             className="ab-hero-label text-[10px] tracking-[0.22em] uppercase font-semibold mb-5"
             style={{ color: "#FF5A1F", opacity: 0 }}
@@ -222,10 +233,10 @@ export default function AboutView({
 
       {/* ── Stats ───────────────────────────────────────────────────── */}
       <section
-        className="py-16 sm:py-20 px-4 sm:px-8 md:px-12 border-t"
+        className="py-16 sm:py-20 px-4 sm:px-6 md:px-8 lg:px-12 border-t"
         style={{ borderColor: "rgba(255,245,240,0.06)" }}
       >
-        <div className="ab-stats max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="ab-stats max-w-site mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3">
           {stats.map((stat, i) => (
             <div
               key={i}
@@ -260,10 +271,10 @@ export default function AboutView({
 
       {/* ── Story ───────────────────────────────────────────────────── */}
       <section
-        className="ab-story py-16 sm:py-24 px-4 sm:px-8 md:px-12 border-t"
+        className="ab-story py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12 border-t"
         style={{ borderColor: "rgba(255,245,240,0.06)" }}
       >
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+        <div className="max-w-site mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
           <div className="ab-story-text" style={{ opacity: 0 }}>
             <p
               className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-4"
@@ -303,8 +314,8 @@ export default function AboutView({
             style={{ opacity: 0 }}
           >
             <img
-              src="/generated_image/webp/small-team-of-three-figures-huddled-around-a-single-glowing.webp"
-              alt="Jarwix team collaborating"
+              src={data.storyImage}
+              alt={data.storyImageAlt}
               className="w-full h-full object-cover"
               loading="lazy"
             />
@@ -322,10 +333,10 @@ export default function AboutView({
 
       {/* ── Values ──────────────────────────────────────────────────── */}
       <section
-        className="py-16 sm:py-24 px-4 sm:px-8 md:px-12 border-t"
+        className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12 border-t"
         style={{ borderColor: "rgba(255,245,240,0.06)" }}
       >
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-site mx-auto">
           <div className="mb-12 sm:mb-16 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
               <p
@@ -388,10 +399,10 @@ export default function AboutView({
 
       {/* ── Timeline ────────────────────────────────────────────────── */}
       <section
-        className="py-16 sm:py-24 px-4 sm:px-8 md:px-12 border-t"
+        className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12 border-t"
         style={{ borderColor: "rgba(255,245,240,0.06)" }}
       >
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-site mx-auto">
           <p
             className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-4"
             style={{ color: "#FF5A1F" }}
@@ -435,104 +446,51 @@ export default function AboutView({
 
       {/* ── Image Gallery ───────────────────────────────────────────── */}
       <section
-        className="py-16 sm:py-24 px-4 sm:px-8 md:px-12 border-t"
+        className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12 border-t"
         style={{ borderColor: "rgba(255,245,240,0.06)" }}
       >
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-site mx-auto">
           <p
             className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-10"
             style={{ color: "#FF5A1F" }}
           >
-            How we work
+            {data.galleryLabel}
           </p>
           <div className="ab-gallery grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div
-              className="ab-img sm:col-span-2 rounded-2xl overflow-hidden h-56 sm:h-72 relative"
-              style={{ opacity: 0 }}
-            >
-              <img
-                src="/generated_image/webp/two-figures-standing-in-front-of-a-single-illuminated.webp"
-                alt="Team strategy session"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
-              <div className="absolute bottom-5 left-6">
-                <p
-                  className="text-[10px] tracking-widest uppercase font-semibold"
-                  style={{ color: "rgba(255,90,31,0.8)" }}
-                >
-                  Strategy sessions
-                </p>
+            {data.galleryItems.map((item, idx) => (
+              <div
+                key={`${item.src}-${idx}`}
+                className={`ab-img ${
+                  idx === 0 || idx === 3 ? "sm:col-span-2" : ""
+                } rounded-2xl overflow-hidden h-56 sm:h-72 relative`}
+                style={{ opacity: 0 }}
+              >
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
+                {item.label && (
+                  <div className="absolute bottom-5 left-6">
+                    <p
+                      className="text-[10px] tracking-widest uppercase font-semibold"
+                      style={{ color: "rgba(255,90,31,0.8)" }}
+                    >
+                      {item.label}
+                    </p>
+                  </div>
+                )}
               </div>
-            </div>
-            <div
-              className="ab-img rounded-2xl overflow-hidden h-56 sm:h-72 relative"
-              style={{ opacity: 0 }}
-            >
-              <img
-                src="/generated_image/webp/lone-figure-moving-a-single-glowing-piece-across-a-dark.webp"
-                alt="Campaign planning"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
-              <div className="absolute bottom-5 left-6">
-                <p
-                  className="text-[10px] tracking-widest uppercase font-semibold"
-                  style={{ color: "rgba(255,90,31,0.8)" }}
-                >
-                  Campaign planning
-                </p>
-              </div>
-            </div>
-            <div
-              className="ab-img rounded-2xl overflow-hidden h-56 sm:h-72 relative"
-              style={{ opacity: 0 }}
-            >
-              <img
-                src="/generated_image/webp/tiny-person-standing-at-the-base-of-a-single-enormous.webp"
-                alt="Data analytics"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
-              <div className="absolute bottom-5 left-6">
-                <p
-                  className="text-[10px] tracking-widest uppercase font-semibold"
-                  style={{ color: "rgba(255,90,31,0.8)" }}
-                >
-                  Growth analytics
-                </p>
-              </div>
-            </div>
-            <div
-              className="ab-img sm:col-span-2 rounded-2xl overflow-hidden h-56 sm:h-72 relative"
-              style={{ opacity: 0 }}
-            >
-              <img
-                src="/generated_image/webp/aerial-view-of-a-single-lit-room-inside-a-dark-stone.webp"
-                alt="Modern workspace"
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent" />
-              <div className="absolute bottom-5 left-6">
-                <p
-                  className="text-[10px] tracking-widest uppercase font-semibold"
-                  style={{ color: "rgba(255,90,31,0.8)" }}
-                >
-                  How we work
-                </p>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* ── CTA ─────────────────────────────────────────────────────── */}
-      <section className="py-16 sm:py-24 px-4 sm:px-8 md:px-12">
-        <div className="max-w-7xl mx-auto">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="max-w-site mx-auto">
           <div
             className="rounded-2xl md:rounded-3xl px-8 sm:px-16 py-16 sm:py-24 text-center"
             style={{
@@ -572,7 +530,7 @@ export default function AboutView({
                   color: "#FFF5F0",
                 }}
               >
-                Claim Free Audit
+                {data.ctaButtonLabel}
                 <span
                   className="flex items-center justify-center w-9 h-9 rounded-full"
                   style={{ background: "rgba(0,0,0,0.15)" }}

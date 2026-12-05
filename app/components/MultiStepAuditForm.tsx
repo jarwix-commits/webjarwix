@@ -42,11 +42,17 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
     setStatus("loading");
     setErrorMessage("");
 
+    const trimmedUrl = formData.websiteUrl.trim();
+    const normalizedUrl =
+      trimmedUrl && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmedUrl)
+        ? `https://${trimmedUrl}`
+        : trimmedUrl;
+
     try {
       const res = await fetch("/api/audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, websiteUrl: normalizedUrl }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Submission failed.");
@@ -65,7 +71,7 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
         </div>
         <h3 className="text-2xl font-bold text-[#FFF5F0] mb-3 uppercase" style={{ fontFamily: '"Hanson Bold", serif' }}>Audit Requested!</h3>
         <p className="text-sm text-[rgba(255,245,240,0.6)] mb-8 max-w-sm mx-auto leading-relaxed">
-          We've received your information. Our team is analyzing your digital presence and will be in touch shortly to schedule your strategy session.
+          We&apos;ve received your information. Our team is analyzing your digital presence and will be in touch shortly to schedule your strategy session.
         </p>
         {isModal && onClose && (
           <button
@@ -109,8 +115,8 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
               transition={{ duration: 0.3 }}
               className="flex flex-col gap-4 w-full"
             >
-              <h3 className="text-2xl font-bold text-[#FFF5F0] mb-1 uppercase" style={{ fontFamily: '"Hanson Bold", serif' }}>Let's Get Started</h3>
-              <p className="text-sm text-[rgba(255,245,240,0.5)] mb-2">First, tell us who we're speaking with.</p>
+              <h3 className="text-2xl font-bold text-[#FFF5F0] mb-1 uppercase" style={{ fontFamily: '"Hanson Bold", serif' }}>Let&apos;s Get Started</h3>
+              <p className="text-sm text-[rgba(255,245,240,0.5)] mb-2">First, tell us who we&apos;re speaking with.</p>
               
               <div className="flex flex-col sm:flex-row gap-4">
                 <input
@@ -167,11 +173,12 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
               <p className="text-sm text-[rgba(255,245,240,0.5)] mb-2">Where can we find your business right now?</p>
               
               <input
-                type="url"
+                type="text"
+                inputMode="url"
                 name="websiteUrl"
                 value={formData.websiteUrl}
                 onChange={handleChange}
-                placeholder="Website URL (e.g. https://yourdomain.com)"
+                placeholder="Website URL (e.g. yourdomain.com)"
                 className="w-full bg-[#1A1A1A] border border-[rgba(255,90,31,0.15)] rounded-xl px-4 py-3.5 text-sm text-[#FFF5F0] outline-none focus:border-[#FF5A1F] transition-colors"
               />
               
@@ -209,7 +216,7 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
               className="flex flex-col gap-4 w-full"
             >
               <h3 className="text-2xl font-bold text-[#FFF5F0] mb-1 uppercase" style={{ fontFamily: '"Hanson Bold", serif' }}>Your Goals</h3>
-              <p className="text-sm text-[rgba(255,245,240,0.5)] mb-2">What's holding you back from the next level?</p>
+              <p className="text-sm text-[rgba(255,245,240,0.5)] mb-2">What&apos;s holding you back from the next level?</p>
               
               <input
                 type="text"
@@ -225,10 +232,9 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
                 name="biggestChallenge"
                 value={formData.biggestChallenge}
                 onChange={handleChange}
-                placeholder="What is your biggest bottleneck right now?"
+                placeholder="What is your biggest bottleneck right now? (optional)"
                 rows={2}
                 className="w-full bg-[#1A1A1A] border border-[rgba(255,90,31,0.15)] rounded-xl px-4 py-3.5 text-sm text-[#FFF5F0] outline-none focus:border-[#FF5A1F] transition-colors resize-none"
-                required
               />
             </motion.div>
           )}

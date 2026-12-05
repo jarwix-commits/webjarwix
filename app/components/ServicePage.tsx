@@ -23,10 +23,13 @@ const iconMap = {
 
 type IconName = keyof typeof iconMap;
 import Link from "next/link";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-export interface ServicePageData {
+interface ServicePageData {
   number: string;
   title: string;
   tagline: string;
@@ -40,15 +43,27 @@ export interface ServicePageData {
   faqs: { q: string; a: string }[];
 }
 
-export default function ServicePage({ data }: { data: ServicePageData }) {
+export default function ServicePage({
+  data,
+  labels = DEFAULT_SECTIONS["services.page"],
+  auditData = DEFAULT_SECTIONS["home.audit"],
+}: {
+  data: ServicePageData;
+  labels?: SiteSectionMap["services.page"];
+  auditData?: SiteSectionMap["home.audit"];
+}) {
   const pageRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(
+          pageRef.current,
+          ".sp-number, .sp-title span, .sp-tagline, .sp-desc, .sp-cta, .sp-what-card, .sp-include-item, .sp-result-card, .sp-faq-item"
+        );
+        return;
+      }
 
       // Hero
       gsap.fromTo(
@@ -111,7 +126,7 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
         }
       );
     },
-    { scope: pageRef }
+    { scope: pageRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   const Icon = iconMap[data.iconName];
@@ -146,7 +161,8 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
         <div className="noise-overlay absolute inset-0 opacity-[0.45] mix-blend-overlay pointer-events-none" />
 
         {/* Top bar: back link + badge — absolute so it never pushes content */}
-        <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 sm:px-8 md:px-12 pt-24 sm:pt-28">
+        <div className="absolute top-0 left-0 right-0 z-20 px-4 sm:px-6 md:px-8 lg:px-12 pt-24 sm:pt-28">
+          <div className="max-w-site mx-auto w-full flex items-center justify-between">
           <Link
             href="/services"
             className="sp-number inline-flex items-center gap-1.5 text-xs transition-colors duration-200"
@@ -155,7 +171,7 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
             onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,245,240,0.45)")}
           >
             <RiArrowLeftLine size={13} />
-            All services
+            {labels.allServicesBackLabel}
           </Link>
           <div
             className="inline-flex items-center gap-2 rounded-full px-3 py-1.5"
@@ -178,11 +194,12 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
               {data.number}
             </span>
           </div>
+          </div>
         </div>
 
         {/* Bottom-anchored content — mirrors main Hero layout */}
-        <div className="absolute bottom-0 left-0 right-0 z-10 px-5 sm:px-8 md:px-12 pb-8 sm:pb-12">
-          <div className="grid grid-cols-12 gap-4 items-end">
+        <div className="absolute bottom-0 left-0 right-0 z-10 px-4 sm:px-6 md:px-8 lg:px-12 pb-8 sm:pb-12">
+          <div className="max-w-site mx-auto w-full grid grid-cols-12 gap-4 items-end">
 
             {/* Left: giant title */}
             <div className="col-span-12 lg:col-span-7">
@@ -226,7 +243,7 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
                     
                   }}
                 >
-                  Start with this service
+                  {labels.detailPrimaryCtaLabel}
                   <span
                     className="flex items-center justify-center w-8 h-8 rounded-full transition-transform duration-300 group-hover:scale-110"
                     style={{ background: "rgba(0,0,0,0.15)" }}
@@ -242,13 +259,13 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
       </section>
 
       {/* ── What we do ─────────────────────────────────────────── */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8">
-        <div className="max-w-5xl mx-auto">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="max-w-site mx-auto w-full">
           <p
             className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-4"
             style={{ color: data.color }}
           >
-            What we do
+            {labels.detailWhatLabel}
           </p>
           <div className="sp-what-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {data.what.map((item) => (
@@ -281,8 +298,8 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
       </section>
 
       {/* ── Includes ───────────────────────────────────────────── */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8">
-        <div className="max-w-5xl mx-auto">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="max-w-site mx-auto w-full">
           <div
             className="rounded-2xl md:rounded-3xl px-6 sm:px-12 py-12 sm:py-16"
             style={{ background: "#101010" }}
@@ -291,13 +308,13 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
               className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-3"
               style={{ color: data.color }}
             >
-              Everything included
+              {labels.detailIncludesEyebrow}
             </p>
             <h2
               className="text-[22px] sm:text-3xl md:text-4xl leading-[1] sm:leading-[0.95] mb-10"
               style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
             >
-              What you get.
+              {labels.detailIncludesTitle}
             </h2>
             <ul className="sp-includes grid grid-cols-1 sm:grid-cols-2 gap-3">
               {data.includes.map((item) => (
@@ -322,13 +339,13 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
       </section>
 
       {/* ── Results ────────────────────────────────────────────── */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8">
-        <div className="max-w-5xl mx-auto">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="max-w-site mx-auto w-full">
           <p
             className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-4"
             style={{ color: data.color }}
           >
-            Results we deliver
+            {labels.detailResultsEyebrow}
           </p>
           <div className="sp-results grid grid-cols-1 sm:grid-cols-3 gap-3">
             {data.results.map((r) => (
@@ -362,13 +379,13 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
       </section>
 
       {/* ── FAQs ───────────────────────────────────────────────── */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8">
-        <div className="max-w-5xl mx-auto">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="max-w-site mx-auto w-full">
           <p
             className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-4"
             style={{ color: data.color }}
           >
-            Common questions
+            {labels.detailFaqsEyebrow}
           </p>
           <div className="sp-faqs space-y-0">
             {data.faqs.map((faq, i) => (
@@ -397,8 +414,8 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
       </section>
 
       {/* ── Bottom CTA ─────────────────────────────────────────── */}
-      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8">
-        <div className="max-w-5xl mx-auto">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="max-w-site mx-auto w-full">
           <div
             className="rounded-2xl md:rounded-3xl px-8 sm:px-14 py-14 sm:py-20 text-center"
             style={{
@@ -410,13 +427,13 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
               className="text-[22px] sm:text-3xl md:text-4xl leading-[1] sm:leading-[0.93] mb-4 max-w-xl mx-auto"
               style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
             >
-              Ready to elevate with {data.title.split(" ")[0].toLowerCase()}?
+              {labels.detailCtaPrefix} {data.title === "Digital Marketing & Advertising" ? "Jarwix" : "Jarwix"}?
             </h2>
             <p
               className="text-sm mb-8 max-w-md mx-auto"
               style={{ color: "rgba(255,245,240,0.55)" }}
             >
-              Claim your free 30-minute growth audit and we'll map out exactly how we'll deliver results for your business.
+              {labels.detailCtaDescription}
             </p>
             <Link
               href="#"
@@ -428,7 +445,7 @@ export default function ServicePage({ data }: { data: ServicePageData }) {
                 
               }}
             >
-              Claim Free Audit
+              {auditData.ctaLabel}
               <span
                 className="flex items-center justify-center w-9 h-9 rounded-full transition-transform duration-300 group-hover:scale-110"
                 style={{ background: "rgba(0,0,0,0.15)" }}

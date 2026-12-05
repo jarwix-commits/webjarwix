@@ -17,6 +17,7 @@ import {
 } from "@remixicon/react";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -38,13 +39,17 @@ export default function Contact({
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(
+          sectionRef.current,
+          ".contact-label, .contact-heading span, .contact-info-item, .contact-field"
+        );
+        return;
+      }
 
       gsap.fromTo(
         ".contact-label",
@@ -82,7 +87,7 @@ export default function Contact({
         }
       );
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -141,11 +146,11 @@ export default function Contact({
     <section
       id="contact"
       ref={sectionRef}
-      className="relative bg-black py-20 sm:py-28 md:py-36 px-4 sm:px-6 md:px-8"
+      className="relative bg-black py-20 sm:py-28 md:py-36 px-4 sm:px-6 md:px-8 lg:px-12"
     >
       <div className="bg-noise absolute inset-0 opacity-[0.1] pointer-events-none" />
 
-      <div className="relative z-10 max-w-7xl mx-auto">
+      <div className="relative z-10 max-w-site mx-auto w-full">
         {/* Header */}
         <div className="mb-12 sm:mb-16">
           <p
@@ -310,14 +315,13 @@ export default function Contact({
                     color: "#FFF5F0",
                   }}
                 >
-                  Message received!
+                  {data.successTitle}
                 </h3>
                 <p
                   className="text-sm max-w-sm"
                   style={{ color: "rgba(255,245,240,0.5)" }}
                 >
-                  Our team will contact you soon. In the meantime, feel free to
-                  schedule a meeting directly.
+                  {data.successBody}
                 </p>
                 <a
                   href={data.scheduleUrl}
@@ -461,7 +465,7 @@ export default function Contact({
                       
                     }}
                   >
-                    {loading ? "Sending…" : "Send Message"}
+                    {loading ? "Sending…" : data.formCtaLabel}
                     <span
                       className="flex items-center justify-center w-9 h-9 rounded-full transition-transform duration-300 group-hover:scale-110"
                       style={{ background: "rgba(0,0,0,0.15)" }}
@@ -484,7 +488,7 @@ export default function Contact({
                         "rgba(255,245,240,0.45)")
                     }
                   >
-                    Or schedule a meeting →
+                    {data.scheduleLabel}
                   </a>
                 </div>
               </form>

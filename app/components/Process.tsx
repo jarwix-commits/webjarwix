@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -18,17 +19,17 @@ export default function Process({
   const sectionRef = useRef<HTMLElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-
       // Heading lives inside the pinned wrapper — no entry animation to avoid
       // the jump that happens when a mid-fade element suddenly gets position:fixed.
 
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(wrapperRef.current, ".anim-item");
+        return;
+      }
 
       const wrapper = wrapperRef.current!;
       const track = trackRef.current!;
@@ -80,7 +81,7 @@ export default function Process({
         );
       });
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
@@ -105,35 +106,37 @@ export default function Process({
         </div>
 
         {/* Heading — always visible, no entry animation (avoids pin-jump glitch) */}
-        <div className="shrink-0 px-4 sm:px-8 md:px-12 pt-20 sm:pt-12 pb-4 sm:pb-5">
-          <p
-            className="process-label text-[10px] tracking-[0.22em] uppercase font-semibold mb-3"
-            style={{ color: "#FF5A1F" }}
-          >
-            {data.label}
-          </p>
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-            <h2
-              className="process-heading text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-7xl leading-[0.88]"
-              style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
-            >
-              {data.headingWords.map((word, i) => (
-                <span key={i} className="block">
-                  {word}
-                </span>
-              ))}
-            </h2>
+        <div className="shrink-0 px-4 sm:px-6 md:px-8 lg:px-12 pt-20 sm:pt-12 pb-4 sm:pb-5">
+          <div className="max-w-site mx-auto w-full">
             <p
-              className="text-[11px] shrink-0 sm:mb-1 hidden sm:block"
-              style={{ color: "rgba(255,245,240,0.25)", letterSpacing: "0.1em" }}
+              className="process-label text-[10px] tracking-[0.22em] uppercase font-semibold mb-3"
+              style={{ color: "#FF5A1F" }}
             >
-              {data.helperText}
+              {data.label}
             </p>
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+              <h2
+                className="process-heading text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-7xl leading-[0.88]"
+                style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
+              >
+                {data.headingWords.map((word, i) => (
+                  <span key={i} className="block">
+                    {word}
+                  </span>
+                ))}
+              </h2>
+              <p
+                className="text-[11px] shrink-0 sm:mb-1 hidden sm:block"
+                style={{ color: "rgba(255,245,240,0.25)", letterSpacing: "0.1em" }}
+              >
+                {data.helperText}
+              </p>
+            </div>
           </div>
         </div>
 
         {/* Track fills remaining height */}
-        <div className="flex-1 overflow-hidden relative">
+        <div className={`flex-1 relative ${reduceMotion ? "overflow-x-auto overflow-y-hidden" : "overflow-hidden"}`}>
         {/* Horizontal track */}
         <div ref={trackRef} className="flex h-full" style={{ width: "max-content" }}>
           {steps.map((step, i) => (

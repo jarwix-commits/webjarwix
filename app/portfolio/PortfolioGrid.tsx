@@ -1,21 +1,24 @@
 "use client";
 
 import { useRef } from "react";
-import Image from "next/link"; // oops, let's use next/image properly
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Project } from "@/app/generated/prisma/client";
+import { revealMotionElements, useMotionPreference } from "../components/MotionProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function PortfolioGrid({ projects }: { projects: Project[] }) {
   const gridRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(gridRef.current, ".portfolio-card");
+        return;
+      }
 
       gsap.set(".portfolio-card", { y: 50, opacity: 0 });
 
@@ -34,7 +37,7 @@ export default function PortfolioGrid({ projects }: { projects: Project[] }) {
         start: "top 85%",
       });
     },
-    { scope: gridRef }
+    { scope: gridRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
@@ -42,7 +45,7 @@ export default function PortfolioGrid({ projects }: { projects: Project[] }) {
       {projects.map((project) => (
         <div 
           key={project.id} 
-          className="portfolio-card group relative rounded-3xl overflow-hidden cursor-pointer"
+          className="portfolio-card group relative rounded-3xl overflow-hidden"
           style={{ background: "#0a0a0a", border: "1px solid rgba(255,245,240,0.05)" }}
         >
           {/* Image Container */}

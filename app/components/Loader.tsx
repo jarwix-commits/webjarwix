@@ -2,26 +2,31 @@
 
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
+import { useMotionPreference } from "./MotionProvider";
 
-export default function Loader() {
+export default function Loader({
+  show = true,
+  tagline = "Elevate with AI.",
+  backgroundColor = "#0E0E0E",
+  accentColor = "#FF5A1F",
+}: {
+  show?: boolean;
+  tagline?: string;
+  backgroundColor?: string;
+  accentColor?: string;
+} = {}) {
   const loaderRef = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
+  const { reduceMotion } = useMotionPreference();
 
   useEffect(() => {
     const loader = loaderRef.current;
-    if (!loader) return;
-
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    document.body.style.overflow = "hidden";
-
-    if (prefersReduced) {
-      setTimeout(() => {
-        document.body.style.overflow = "";
-        setDone(true);
-      }, 400);
+    if (!show || !loader || done || reduceMotion) {
+      document.body.style.overflow = "";
       return;
     }
+
+    document.body.style.overflow = "hidden";
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -61,15 +66,15 @@ export default function Loader() {
       tl.kill();
       document.body.style.overflow = "";
     };
-  }, []);
+  }, [show, reduceMotion, done]);
 
-  if (done) return null;
+  if (!show || done || reduceMotion) return null;
 
   return (
     <div
       ref={loaderRef}
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
-      style={{ background: "#0E0E0E" }}
+      style={{ background: backgroundColor }}
     >
       <div className="bg-noise absolute inset-0 opacity-[0.08] pointer-events-none" />
 
@@ -88,8 +93,8 @@ export default function Loader() {
         {/* Single SVG line — draws left→right via stroke-dashoffset */}
         <svg
           className="mt-5"
-          width="clamp(180px, 40vw, 340px)"
-          height="4"
+          width={340}
+          height={4}
           viewBox="0 0 340 4"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -114,7 +119,7 @@ export default function Loader() {
           />
           <defs>
             <linearGradient id="ldrGrad" x1="0" y1="0" x2="340" y2="0" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FF5A1F" />
+              <stop offset="0%" stopColor={accentColor} />
               <stop offset="100%" stopColor="#ff8c5a" />
             </linearGradient>
           </defs>
@@ -125,7 +130,7 @@ export default function Loader() {
           className="ldr-tagline mt-6 text-[10px] tracking-[0.25em] uppercase font-semibold"
           style={{ color: "rgba(255,245,240,0.28)", opacity: 0 }}
         >
-          Elevate with AI.
+          {tagline}
         </p>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
@@ -18,19 +19,17 @@ export default function HorizontalScrollText({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
   const accentKey = data.accentWords.join("|");
+  const { reduceMotion } = useMotionPreference();
+  const accentWords = new Set(data.accentWords);
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReduced) return;
+      if (reduceMotion) return;
 
       const text = textRef.current;
       const wrapper = wrapperRef.current;
       if (!text || !wrapper) return;
 
-      const accentWords = new Set(data.accentWords);
       const split = new SplitText(text, { type: "chars,words" });
 
       // Color accent words
@@ -71,8 +70,37 @@ export default function HorizontalScrollText({
 
       return () => split.revert();
     },
-    { scope: wrapperRef, dependencies: [data.text, accentKey], revertOnUpdate: true }
+    { scope: wrapperRef, dependencies: [data.text, accentKey, reduceMotion], revertOnUpdate: true }
   );
+
+  if (reduceMotion) {
+    return (
+      <div
+        ref={wrapperRef}
+        className="relative py-24 sm:py-32 px-4 sm:px-6 md:px-8 lg:px-12 flex items-center justify-center"
+        style={{ background: "#080808" }}
+      >
+        <p
+          className="max-w-site mx-auto w-full text-center leading-tight"
+          style={{
+            fontFamily: '"Hanson Bold", serif',
+            fontSize: "clamp(2.2rem, 5vw, 4.5rem)",
+            color: "#FFF5F0",
+          }}
+        >
+          {data.text.split(" ").map((word, idx, arr) => (
+            <span
+              key={idx}
+              style={{ color: accentWords.has(word) ? "#FF5A1F" : undefined }}
+            >
+              {word}
+              {idx < arr.length - 1 ? " " : ""}
+            </span>
+          ))}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div

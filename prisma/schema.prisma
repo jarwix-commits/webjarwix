@@ -188,6 +188,7 @@ model Post {
   tags           String[]
   seoTitle       String?
   seoDescription String?    @db.Text
+  ogImage        String?
   featured       Boolean    @default(false)
   status         PostStatus @default(DRAFT)
   publishedAt    DateTime?
@@ -201,6 +202,129 @@ enum PostStatus {
   DRAFT
   PUBLISHED
   ARCHIVED
+}
+
+// ─── CMS: Dynamic Categories / Collections & Pages (Products, Courses, Landing Pages) ─
+
+model Collection {
+  id             String           @id @default(cuid())
+  slug           String           @unique
+  title          String
+  tagline        String?
+  description    String
+  heroImage      String?
+  layout         String           @default("catalog") // "catalog" | "grid" | "editorial"
+  ctaLabel       String           @default("View Details")
+  emptyTitle     String?
+  emptyBody      String?
+  seoTitle       String?
+  seoDescription String?
+  ogImage        String?
+  showInNav      Boolean          @default(false)
+  showInFooter   Boolean          @default(false)
+  sortOrder      Int              @default(0)
+  published      Boolean          @default(true)
+  items          CollectionItem[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([published, sortOrder])
+}
+
+model CollectionItem {
+  id             String     @id @default(cuid())
+  collectionId   String
+  collection     Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  slug           String
+  title          String
+  excerpt        String
+  content        String
+  coverImage     String?
+  badge          String?
+  priceLabel     String?
+  ctaLabel       String     @default("Get Started")
+  ctaUrl         String?
+  features       String[]
+  specs          Json       @default("[]")
+  metadata       Json       @default("{}")
+  seoTitle       String?
+  seoDescription String?
+  ogImage        String?
+  featured       Boolean    @default(false)
+  sortOrder      Int        @default(0)
+  status         PostStatus @default(DRAFT)
+  publishedAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@unique([collectionId, slug])
+  @@index([collectionId, status, sortOrder])
+}
+
+// ─── CMS: Arbitrary Composable Pages (/notification, /pricing, /offers/q4) ────
+
+model CustomPage {
+  id                    String     @id @default(cuid())
+  slug                  String     @unique
+  title                 String
+  subtitle              String?
+  sections              Json       @default("[]")
+  showInNav             Boolean    @default(false)
+  showInFooter          Boolean    @default(false)
+  navLabel              String?
+  sortOrder             Int        @default(0)
+  showAuditFooterBanner Boolean    @default(false)
+  seoTitle              String?
+  seoDescription        String?
+  ogImage               String?
+  status                PostStatus @default(DRAFT)
+  publishedAt           DateTime?
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  @@index([status, sortOrder])
+}
+
+// ─── CMS: Uploaded Media Assets (Served via /api/media/[slug]) ───────────────
+
+model MediaAsset {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  alt       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─── CMS: Dynamic HTTP Redirects (307 / 308) ─────────────────────────────────
+
+model Redirect {
+  id          String   @id @default(cuid())
+  source      String   @unique
+  destination String
+  permanent   Boolean  @default(true)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active])
+}
+
+// ─── CMS: Custom Dynamic Form Submissions ────────────────────────────────────
+
+model FormSubmission {
+  id        String     @id @default(cuid())
+  pageSlug  String
+  formTitle String?
+  data      Json
+  status    LeadStatus @default(NEW)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([pageSlug, createdAt])
+  @@index([status, createdAt])
 }
 
 // ─── CMS: MCP Mutation Audit Log ─────────────────────────────────────────────

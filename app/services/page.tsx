@@ -18,11 +18,13 @@ import type { ServiceIconName } from "@/lib/cms-schemas";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Services — Jarwix",
-  description:
-    "AI-powered growth services: digital marketing, web & SEO, creative design, and automation & AI. Built for ambitious brands in the US, UK, and India.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSiteSection("site.seo");
+  return {
+    title: seo.pages.services.title,
+    description: seo.pages.services.description,
+  };
+}
 
 const ICON_MAP: Record<ServiceIconName, RemixiconComponentType> = {
   megaphone: RiMegaphoneLine,
@@ -32,8 +34,9 @@ const ICON_MAP: Record<ServiceIconName, RemixiconComponentType> = {
 };
 
 export default async function ServicesPage() {
-  const [heroData, services] = await Promise.all([
+  const [heroData, pageCopy, services] = await Promise.all([
     getSiteSection("services.hero"),
+    getSiteSection("services.page"),
     getServices(),
   ]);
   const totalCount = String(services.length).padStart(2, "0");
@@ -41,7 +44,7 @@ export default async function ServicesPage() {
   return (
     <div className="bg-black min-h-screen">
       {/* ── Hero ───────────────────────────────────────────────────── */}
-      <section className="relative min-h-[60vh] flex flex-col justify-end px-4 sm:px-8 md:px-12 pb-16 sm:pb-24 pt-32 sm:pt-40 overflow-hidden">
+      <section className="relative min-h-[60vh] flex flex-col justify-end px-4 sm:px-6 md:px-8 lg:px-12 pb-16 sm:pb-24 pt-32 sm:pt-40 overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
           <img
             src={heroData.heroImage}
@@ -74,10 +77,10 @@ export default async function ServicesPage() {
         return (
           <section
             key={service.slug}
-            className="py-16 sm:py-24 px-4 sm:px-8 md:px-12 border-t"
+            className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12 border-t"
             style={{ borderColor: "rgba(255,245,240,0.06)" }}
           >
-            <div className="max-w-7xl mx-auto">
+            <div className="max-w-site mx-auto w-full">
               {/* Service header row */}
               <div className="flex items-start justify-between mb-10 sm:mb-14 gap-4">
                 <div className="flex items-center gap-4">
@@ -208,8 +211,8 @@ export default async function ServicesPage() {
       })}
 
       {/* ── Bottom CTA ─────────────────────────────────────────────── */}
-      <section className="py-16 sm:py-24 px-4 sm:px-8 md:px-12">
-        <div className="max-w-7xl mx-auto">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="max-w-site mx-auto w-full">
           <div
             className="rounded-2xl md:rounded-3xl px-8 sm:px-16 py-16 sm:py-24 text-center"
             style={{
@@ -222,22 +225,22 @@ export default async function ServicesPage() {
               className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-5"
               style={{ color: "rgba(255,90,31,0.7)" }}
             >
-              Not sure where to start?
+              {pageCopy.bottomEyebrow}
             </p>
             <h2
               className="text-4xl sm:text-5xl md:text-6xl leading-[0.9] mb-5 max-w-3xl mx-auto"
               style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
             >
-              Get a free growth audit.
+              {pageCopy.bottomTitle}
             </h2>
             <p
               className="text-sm sm:text-base max-w-xl mx-auto mb-10 leading-relaxed"
               style={{ color: "rgba(255,245,240,0.5)" }}
             >
-              In 30 minutes we&apos;ll map your biggest growth opportunities across all
-              four service pillars — no commitment required.
+              {pageCopy.bottomDescription}
             </p>
             <AuditModalTrigger
+              label={pageCopy.bottomCtaLabel}
               className="inline-flex items-center gap-2 rounded-full pl-6 pr-2 py-2.5 text-sm font-semibold transition-all duration-300 hover:gap-3"
               style={{
                 background: "linear-gradient(120deg, #0E0E0E, #FF5A1F)",

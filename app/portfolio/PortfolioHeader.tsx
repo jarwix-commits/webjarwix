@@ -3,14 +3,24 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "../components/MotionProvider";
 
-export default function PortfolioHeader() {
+export default function PortfolioHeader({
+  data = DEFAULT_SECTIONS["portfolio.page"],
+}: {
+  data?: SiteSectionMap["portfolio.page"];
+}) {
   const headerRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(headerRef.current, ".header-reveal");
+        return;
+      }
 
       const elements = gsap.utils.toArray<HTMLElement>(".header-reveal");
       
@@ -27,22 +37,22 @@ export default function PortfolioHeader() {
         }
       );
     },
-    { scope: headerRef }
+    { scope: headerRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
     <div ref={headerRef} className="mb-16 md:mb-24 text-center max-w-3xl mx-auto">
       <p className="header-reveal text-[10px] tracking-[0.22em] uppercase font-semibold mb-6" style={{ color: "#FF5A1F", opacity: 0 }}>
-        Our Work
+        {data.eyebrow}
       </p>
       <h1 
         className="header-reveal text-5xl sm:text-6xl md:text-7xl leading-[0.9] mb-8"
         style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0", opacity: 0 }}
       >
-        Building the future <br /> of digital growth.
+        {data.heading}
       </h1>
       <p className="header-reveal text-base sm:text-lg leading-relaxed" style={{ color: "rgba(255,245,240,0.6)", opacity: 0 }}>
-        Explore how we've helped ambitious brands transform their digital presence, scale revenue, and automate operations with cutting-edge AI.
+        {data.description}
       </p>
     </div>
   );

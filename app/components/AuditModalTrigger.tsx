@@ -7,9 +7,15 @@ interface AuditModalTriggerProps {
   className?: string;
   style?: React.CSSProperties;
   children?: React.ReactNode;
+  label?: string;
 }
 
-export default function AuditModalTrigger({ className, style, children }: AuditModalTriggerProps) {
+export default function AuditModalTrigger({
+  className,
+  style,
+  children,
+  label = "Claim Free Audit",
+}: AuditModalTriggerProps) {
   return (
     <Link
       href="#"
@@ -22,7 +28,7 @@ export default function AuditModalTrigger({ className, style, children }: AuditM
     >
       {children || (
         <>
-          Claim Free Audit
+          {label}
           <span
             className="flex items-center justify-center w-9 h-9 rounded-full transition-transform duration-300 group-hover:scale-110"
             style={{ background: "rgba(0,0,0,0.15)" }}

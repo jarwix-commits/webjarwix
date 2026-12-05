@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -12,7 +13,11 @@ export default function LenisProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const { reduceMotion } = useMotionPreference();
+
   useEffect(() => {
+    if (reduceMotion) return;
+
     const lenis = new Lenis({
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -34,7 +39,7 @@ export default function LenisProvider({
       lenis.destroy();
       gsap.ticker.remove(tick);
     };
-  }, []);
+  }, [reduceMotion]);
 
   return <>{children}</>;
 }

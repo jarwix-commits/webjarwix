@@ -1,4 +1,12 @@
-import type { ServiceContent, SiteSectionMap } from "./cms-schemas";
+import {
+  DEFAULT_ABOUT_GALLERY_ITEMS,
+  DEFAULT_BENTO_SHOWCASE_CARDS,
+  DEFAULT_FOOTER_NAV_LINKS,
+  DEFAULT_HOME_ABOUT_IMAGES,
+  DEFAULT_HOME_LAYOUT_SECTIONS,
+  type ServiceContent,
+  type SiteSectionMap,
+} from "./cms-schemas";
 
 export const DEFAULT_SERVICES: ServiceContent[] = [
   {
@@ -380,6 +388,93 @@ export const DEFAULT_SERVICES: ServiceContent[] = [
 ];
 
 export const DEFAULT_SECTIONS: SiteSectionMap = {
+  "site.seo": {
+    siteName: "Jarwix",
+    defaultTitle: "Jarwix — AI-Powered Growth Agency",
+    defaultDescription:
+      "AI-powered growth agency helping ambitious businesses worldwide dominate online — through marketing, automation, and web systems built for results.",
+    ogHeadline: "AI-Powered Growth Agency for Ambitious Businesses",
+    ogTagline: "Marketing • Web • Automation",
+    ogLogoPath: "/logo.png",
+    gtmId: "GTM-NSVBNMQM",
+    pages: {
+      about: {
+        title: "About Us — Jarwix",
+        description:
+          "Know more about Jarwix, an AI-powered growth agency built for ambitious businesses across the US, UK, and India. Discover our mission, values, and journey.",
+      },
+      services: {
+        title: "Services — Jarwix",
+        description:
+          "AI-powered growth services: digital marketing, web & SEO, creative design, and automation & AI. Built for ambitious brands in the US, UK, and India.",
+      },
+      portfolio: {
+        title: "Portfolio — Jarwix",
+        description:
+          "Explore our selected case studies and recent work building AI-powered growth engines.",
+      },
+      blog: {
+        title: "Blog — Jarwix",
+        description:
+          "AI-powered growth playbooks, marketing automation strategies, and web engineering notes from the Jarwix team.",
+      },
+      contact: {
+        title: "Contact — Jarwix",
+        description: "Get in touch with Jarwix to build your growth engine.",
+      },
+      privacy: {
+        title: "Privacy Policy — Jarwix",
+        description: "Jarwix privacy policy and data handling practices.",
+      },
+      terms: {
+        title: "Terms of Service — Jarwix",
+        description:
+          "Terms of Service governing use of Jarwix services and website.",
+      },
+      cookies: {
+        title: "Cookie Policy — Jarwix",
+        description: "Jarwix cookie usage and browser control guide.",
+      },
+    },
+  },
+  "site.theme": {
+    accentColor: "#FF5A1F",
+    backgroundColor: "#0E0E0E",
+    surfaceColor: "#121212",
+    textColor: "#FFF5F0",
+    maxWidthPx: 1440,
+    displayHeadingUppercase: true,
+    showLoader: true,
+    loaderTagline: "Elevate with AI.",
+  },
+  "site.announcement": {
+    enabled: false,
+    tone: "accent",
+    badge: "New",
+    text: "Book a complimentary 30-minute AI growth audit this week.",
+    linkLabel: "Claim Audit →",
+    linkHref: "#audit",
+    dismissible: true,
+    startsAt: null,
+    endsAt: null,
+  },
+  "site.nav": {
+    brandName: "JARWIX",
+    logoImage: "/logo.svg",
+    links: [
+      { label: "Services", href: "/services" },
+      { label: "Portfolio", href: "/portfolio" },
+      { label: "Blog", href: "/blog" },
+      { label: "About", href: "/about" },
+      { label: "Contact", href: "/contact" },
+    ],
+    ctaLabel: "Free Audit",
+    contactEmail: "info@jarwix.com",
+    motionToggleLabel: "Reduce Motion",
+  },
+  "home.layout": {
+    sections: DEFAULT_HOME_LAYOUT_SECTIONS,
+  },
   "home.hero": {
     brandName: "JARWIX",
     tagline: "Elevate With AI.",
@@ -388,6 +483,60 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
     ctaLabel: "Claim Free Audit",
     videoUrl:
       "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260405_170732_8a9ccda6-5cff-4628-b164-059c500a2b41.mp4",
+  },
+  "home.work": {
+    eyebrow: "Our work",
+    brandTitle: "Jarwix",
+    subtitle: "Growth. By design.",
+    cells: [
+      {
+        src: "/generated_image/webp/data-sphere.webp",
+        label: "Analytics",
+        featured: false,
+      },
+      {
+        src: "/generated_image/webp/lone-figure-holding-single-glowing-megaphone-dark-background-amber-beam-of-light-minimal.webp",
+        label: "Digital Campaigns",
+        featured: false,
+      },
+      {
+        src: "/generated_image/webp/three-figures-around-one-lit-table-on-cliff-top-dark-sky-amber-glow-minimal.webp",
+        label: "Team Strategy",
+        featured: false,
+      },
+      {
+        src: "/generated_image/webp/single-glowing-letterform-carved-in-dark-stone-wall-amber-backlight-vast-empty-space.webp",
+        label: "Brand Design",
+        featured: false,
+      },
+      {
+        src: "/generated_image/webp/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial.webp",
+        fgSrc:
+          "/generated_image/webp/lone-engineer-on-dark-hilltop-single-massive-glowing-machine-rising-behind-them-amber-and-gold-light-epic-scale-vast-sky-isometric-aerial-Topaz-Gigapixel.webp",
+        label: "Growth Engine",
+        featured: true,
+      },
+      {
+        src: "/generated_image/webp/lone-figure-at-single-illuminated-war-table-in-dark-room-amber-light-deep-shadows.webp",
+        label: "Campaign Planning",
+        featured: false,
+      },
+      {
+        src: "/generated_image/webp/single-robot-hand-reaching-toward-one-point-of-amber-light-in-dark-void-minimal.webp",
+        label: "AI Automation",
+        featured: false,
+      },
+      {
+        src: "/generated_image/webp/tiny-person-floating-in-dark-galaxy-of-sparse-amber-light-particles-minimal-vast-space.webp",
+        label: "Data & Insights",
+        featured: false,
+      },
+      {
+        src: "/generated_image/webp/artist-standing-before-single-enormous-blank-canvas-glowing-amber-dark-studio-minimal.webp",
+        label: "Creative Direction",
+        featured: false,
+      },
+    ],
   },
   "home.ticker": {
     items: [
@@ -423,6 +572,7 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
     alwaysOnSubtitle: "Systems running",
     ctaHeadline: "Elevate with AI.",
     ctaLabel: "See all services",
+    showcaseCards: DEFAULT_BENTO_SHOWCASE_CARDS,
   },
   "home.statement": {
     text: "Growth by design and data.",
@@ -435,6 +585,7 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
     spotlightTitle: "Your growth engine. Running 24/7.",
     spotlightImage:
       "/generated_image/webp/tiny-figure-seated-at-a-single-glowing-screen-on-a-dark.webp",
+    cardCtaLabel: "Learn more",
   },
   "home.about": {
     label: "Who we are",
@@ -459,6 +610,9 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
         body: "Clear success metrics, feedback loops, and retros built into every engagement from day one.",
       },
     ],
+    ctaLabel: "More about us",
+    ctaHref: "/about",
+    galleryImages: DEFAULT_HOME_ABOUT_IMAGES,
   },
   "home.process": {
     label: "How we work",
@@ -515,6 +669,11 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
       { label: "YouTube", href: "https://youtube.com/@jarwix-info" },
       { label: "Facebook", href: "https://www.facebook.com/jarwix" },
     ],
+    scheduleLabel: "Or schedule a meeting →",
+    formCtaLabel: "Send Message",
+    successTitle: "Message received.",
+    successBody:
+      "Our team will contact you soon. In the meantime, feel free to schedule a meeting directly.",
   },
   "about.page": {
     label: "Who we are",
@@ -539,6 +698,11 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
       "Full transparency",
       "Results-led pricing",
     ],
+    storyImage:
+      "/generated_image/webp/small-team-of-three-figures-huddled-around-a-single-glowing.webp",
+    storyImageAlt: "Jarwix team collaborating",
+    galleryLabel: "How we work",
+    galleryItems: DEFAULT_ABOUT_GALLERY_ITEMS,
     valuesLabel: "What drives us",
     valuesTitle: "Our values.",
     values: [
@@ -591,6 +755,7 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
     ctaTitle: "Let's build your growth engine.",
     ctaDescription:
       "Claim a free 30-minute growth audit and we'll map out exactly what it would take to scale your business online.",
+    ctaButtonLabel: "Claim Free Audit",
   },
   "services.hero": {
     label: "What we offer",
@@ -602,11 +767,65 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
     heroImage:
       "/generated_image/webp/lone engineer on dark hilltop, single massive glowing machine rising behind them, amber and gold light, epic scale, vast sky, isometric aerial.webp",
   },
+  "services.page": {
+    bottomEyebrow: "Not sure where to start?",
+    bottomTitle: "Get a free growth audit.",
+    bottomDescription:
+      "In 30 minutes we'll map your biggest growth opportunities across all four service pillars — no commitment required.",
+    bottomCtaLabel: "Claim Free Audit",
+    allServicesBackLabel: "All services",
+    detailWhatLabel: "What we do",
+    detailIncludesEyebrow: "Everything included",
+    detailIncludesTitle: "What you get.",
+    detailResultsEyebrow: "Results we deliver",
+    detailFaqsEyebrow: "Common questions",
+    detailCtaPrefix: "Ready to elevate with",
+    detailCtaDescription:
+      "Let's discuss your goals and build a growth system tailored to your business.",
+    detailPrimaryCtaLabel: "Start a project",
+    detailSecondaryCtaLabel: "Get a free audit →",
+  },
+  "portfolio.page": {
+    eyebrow: "Our Work",
+    heading: "Building the future of digital growth.",
+    description:
+      "A curated collection of digital strategies, high-converting platforms, and autonomous workflows designed to scale ambitious brands.",
+    emptyMessage: "Selected case studies coming soon.",
+  },
+  "blog.page": {
+    eyebrow: "Insights & Playbooks",
+    heading: "Growth by design.",
+    description:
+      "Deep dives on AI agents, conversion engineering, performance creative, and compounding organic distribution.",
+    emptyTitle: "New insights coming soon.",
+    emptyBody:
+      "Our team is preparing field-tested playbooks on AI automation, technical SEO, and high-converting web architecture.",
+    backToBlogLabel: "Back to all articles",
+  },
+  "notfound.page": {
+    eyebrow: "404 — Page Not Found",
+    heading: "Lost in orbit.",
+    description:
+      "The page you're looking for doesn't exist or has moved. Let's get you back on track.",
+    primaryCtaLabel: "Back to Home",
+    secondaryLinks: [
+      { label: "Explore Services", href: "/services" },
+      { label: "Read Blog", href: "/blog" },
+    ],
+  },
   "site.footer": {
+    logoImage: "/logo.svg",
     description:
       "Helping businesses grow through innovative digital solutions and strategic marketing.",
     tagline: "Elevate With AI. ™",
     copyright: "© 2026 Jarwix. All rights reserved.",
+    newsletterTitle: "Subscribe to our newsletter",
+    newsletterPlaceholder: "Your email address",
+    newsletterButtonAriaLabel: "Subscribe",
+    navColumnTitle: "Navigation",
+    servicesColumnTitle: "Services",
+    socialsColumnTitle: "Follow us",
+    navLinks: DEFAULT_FOOTER_NAV_LINKS,
     socials: [
       { label: "Instagram", href: "https://www.instagram.com/_jarwix_" },
       { label: "LinkedIn", href: "https://www.linkedin.com/company/jarwix/" },
@@ -625,7 +844,7 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
     title: "Privacy Policy",
     lastUpdated: "December 2026",
     intro:
-      "Jarwix respects your privacy and is committed to protecting personal information collected through jarwix.com and jarwix-agency.com.",
+      "Jarwix respects your privacy and is committed to protecting personal information collected through jarwix.com.",
     sections: [
       {
         heading: "1. Information We Collect",

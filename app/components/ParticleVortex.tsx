@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RiArrowRightLine } from "@remixicon/react";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -88,6 +89,7 @@ export default function ParticleVortex({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef  = useRef<HTMLCanvasElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   // ── Canvas particle animation ─────────────────────────────
   useEffect(() => {
@@ -137,30 +139,44 @@ export default function ParticleVortex({
       )
       .seek(99);
 
+    if (reduceMotion) {
+      tl.pause();
+      draw();
+    }
+
     const onResize = () => {
       cw = c.width = window.innerWidth;
       ch = c.height = window.innerHeight;
       radius = Math.max(cw, ch);
       tl.invalidate();
+      if (reduceMotion) draw();
     };
-    const onPointer = () => gsap.to(tl, { timeScale: tl.isActive() ? 0 : 1 });
+    const onPointer = () => {
+      if (reduceMotion) return;
+      gsap.to(tl, { timeScale: tl.isActive() ? 0 : 1 });
+    };
 
     window.addEventListener("resize", onResize);
     c.addEventListener("pointerup", onPointer);
     return () => { tl.kill(); window.removeEventListener("resize", onResize); c.removeEventListener("pointerup", onPointer); };
-  }, []);
+  }, [reduceMotion]);
 
   // ── CTA content scroll animations ────────────────────────
   useGSAP(() => {
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) return;
+    if (reduceMotion) {
+      revealMotionElements(
+        sectionRef.current,
+        ".audit-badge, .audit-heading span, .audit-sub, .audit-cta"
+      );
+      return;
+    }
 
     const tl = gsap.timeline({ scrollTrigger: { trigger: sectionRef.current, start: "top 75%" } });
     tl.fromTo(".audit-badge",   { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.7)" })
       .fromTo(".audit-heading span", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: "power3.out", stagger: 0.08 }, "-=0.2")
       .fromTo(".audit-sub",     { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, "-=0.4")
       .fromTo(".audit-cta",     { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, "-=0.4");
-  }, { scope: sectionRef });
+  }, { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true });
 
   return (
     <section

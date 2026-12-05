@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
+
+const ContactBodySchema = z.object({
+  name: z.string().trim().min(1, "Name is required.").max(120, "Name is too long."),
+  email: z.string().trim().toLowerCase().email("Invalid email address.").max(254),
+  phone: z.string().trim().max(40, "Phone number is too long.").optional().nullable(),
+  subject: z.string().trim().min(1, "Subject is required.").max(200, "Subject is too long."),
+  message: z.string().trim().min(1, "Message is required.").max(4000, "Message is too long."),
+});
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") || "unknown";
-  const { success } = rateLimit(ip, { windowMs: 15 * 60 * 1000, maxRequests: 5 });
+  const ip = getClientIp(req);
+  const { success } = rateLimit(`contact:${ip}`, { windowMs: 15 * 60 * 1000, maxRequests: 5 });
 
   if (!success) {
     return NextResponse.json(
@@ -14,24 +23,14 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const { name, email, phone, subject, message } = body;
-
-    if (!name || !email || !subject || !message) {
-      return NextResponse.json(
-        { error: "Name, email, subject and message are required." },
-        { status: 400 }
-      );
+    const rawBody = await req.json().catch(() => null);
+    const parsed = ContactBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message || "Name, email, subject and message are required.";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Invalid email address." },
-        { status: 400 }
-      );
-    }
-
+    const { name, email, phone, subject, message } = parsed.data;
     const lead = await prisma.lead.create({
       data: { name, email, phone: phone || null, subject, message },
     });

@@ -1,24 +1,33 @@
 import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { getSiteSection } from '@/lib/cms';
 
+export const revalidate = 60;
 export const alt = 'Jarwix — AI-Powered Growth Agency';
 export const size = {
   width: 1200,
   height: 630,
 };
- 
+
 export const contentType = 'image/png';
- 
+
 export default async function Image() {
+  const seo = await getSiteSection('site.seo');
+
   const fontData = await readFile(
     join(process.cwd(), 'public/Hanson-Bold.ttf')
   );
 
-  const logoBase64 = await readFile(
-    join(process.cwd(), 'public/logo.png'),
-    'base64'
-  );
+  const relativeLogoPath = seo.ogLogoPath.startsWith('/')
+    ? seo.ogLogoPath.replace(/^\/+/, '')
+    : 'logo.png';
+  let logoBase64: string;
+  try {
+    logoBase64 = await readFile(join(process.cwd(), 'public', relativeLogoPath), 'base64');
+  } catch {
+    logoBase64 = await readFile(join(process.cwd(), 'public/logo.png'), 'base64');
+  }
   const logoSrc = `data:image/png;base64,${logoBase64}`;
 
   return new ImageResponse(
@@ -46,7 +55,7 @@ export default async function Image() {
             background: 'radial-gradient(circle at 50% -20%, rgba(255,90,31,0.2) 0%, transparent 70%)',
           }}
         />
-        
+
         {/* Logo Mark */}
         <div
           style={{
@@ -56,7 +65,7 @@ export default async function Image() {
             marginBottom: '50px',
           }}
         >
-          <img src={logoSrc} alt="Jarwix" style={{ width: 423, height: 82 }} />
+          <img src={logoSrc} alt={seo.siteName} style={{ width: 423, height: 82 }} />
         </div>
 
         <div
@@ -69,9 +78,9 @@ export default async function Image() {
             letterSpacing: '-1px',
           }}
         >
-          AI-Powered Growth Agency for Ambitious Businesses
+          {seo.ogHeadline}
         </div>
-        
+
         <div
           style={{
             marginTop: '40px',
@@ -82,7 +91,7 @@ export default async function Image() {
             textTransform: 'uppercase',
           }}
         >
-          Marketing • Web • Automation
+          {seo.ogTagline}
         </div>
       </div>
     ),

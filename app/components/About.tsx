@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -17,12 +18,21 @@ export default function About({
   const { stats, pillars } = data;
   const sectionRef = useRef<HTMLElement>(null);
   const counterRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
+      if (reduceMotion) {
+        revealMotionElements(
+          sectionRef.current,
+          ".about-label, .about-heading span, .stat-card, .pillar-card, .about-para, .about-img"
+        );
+        stats.forEach((stat, i) => {
+          const el = counterRefs.current[i];
+          if (el) el.textContent = `${stat.value}${stat.suffix}`;
+        });
+        return;
+      }
 
       gsap.fromTo(
         ".about-label",
@@ -47,20 +57,21 @@ export default function About({
         const el = counterRefs.current[i];
         if (!el) return;
 
-        const isNumeric = typeof stat.value === "number";
+        const numericVal = Number(stat.value);
+        const isNumeric = !Number.isNaN(numericVal) && String(stat.value).trim() !== "";
 
         ScrollTrigger.create({
           trigger: el,
           start: "top 80%",
           once: true,
           onEnter: () => {
-            if (!isNumeric || prefersReduced) {
+            if (!isNumeric) {
               el.textContent = `${stat.value}${stat.suffix}`;
               return;
             }
             const counter = { val: 0 };
             gsap.to(counter, {
-              val: stat.value,
+              val: numericVal,
               duration: 1.5,
               ease: "power2.out",
               onUpdate: () => {
@@ -107,16 +118,16 @@ export default function About({
         }
       );
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
     <section
       id="about"
       ref={sectionRef}
-      className="relative bg-black py-20 sm:py-28 md:py-36 px-4 sm:px-6 md:px-8"
+      className="relative bg-black py-20 sm:py-28 md:py-36 px-4 sm:px-6 md:px-8 lg:px-12"
     >
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-site mx-auto w-full">
         <div
           className="rounded-2xl md:rounded-3xl px-6 sm:px-10 md:px-16 py-12 sm:py-16 md:py-24"
           style={{ background: "#101010" }}
@@ -197,8 +208,8 @@ export default function About({
           <div className="about-images grid grid-cols-1 sm:grid-cols-3 gap-3 mb-10 sm:mb-14">
             <div className="about-img sm:col-span-2 rounded-2xl overflow-hidden h-52 sm:h-64 relative" style={{ opacity: 0 }}>
               <img
-                src="/generated_image/webp/small-team-of-three-figures-huddled-around-a-single-glowing.webp"
-                alt="Team working"
+                src={data.galleryImages[0]?.src ?? "/generated_image/webp/small-team-of-three-figures-huddled-around-a-single-glowing.webp"}
+                alt={data.galleryImages[0]?.alt ?? "Team working"}
                 className="w-full h-full object-cover"
                 loading="lazy"
               />
@@ -206,8 +217,8 @@ export default function About({
             </div>
             <div className="about-img sm:col-span-1 rounded-2xl overflow-hidden h-52 sm:h-64 relative" style={{ opacity: 0 }}>
               <img
-                src="/generated_image/webp/two-figures-standing-in-front-of-a-single-illuminated.webp"
-                alt="Strategy session"
+                src={data.galleryImages[1]?.src ?? "/generated_image/webp/two-figures-standing-in-front-of-a-single-illuminated.webp"}
+                alt={data.galleryImages[1]?.alt ?? "Strategy session"}
                 className="w-full h-full object-cover"
                 loading="lazy"
               />

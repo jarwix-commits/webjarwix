@@ -5,19 +5,30 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RiArrowRightLine } from "@remixicon/react";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 import MultiStepAuditForm from "./MultiStepAuditForm";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-export default function AuditCTA() {
+export default function AuditCTA({
+  data = DEFAULT_SECTIONS["home.audit"],
+}: {
+  data?: SiteSectionMap["home.audit"];
+}) {
   const sectionRef = useRef<HTMLElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(
+          sectionRef.current,
+          ".audit-badge, .audit-heading span, .audit-sub, .audit-cta"
+        );
+        return;
+      }
 
       const tl = gsap.timeline({
         scrollTrigger: { trigger: sectionRef.current, start: "top 75%" },
@@ -47,16 +58,16 @@ export default function AuditCTA() {
           "-=0.4"
         );
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
     <section
       id="audit"
       ref={sectionRef}
-      className="relative py-4 sm:py-6 px-4 sm:px-6 md:px-8 bg-black"
+      className="relative py-4 sm:py-6 px-4 sm:px-6 md:px-8 lg:px-12 bg-black"
     >
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-site mx-auto w-full">
         <div
           className="relative overflow-hidden rounded-2xl md:rounded-3xl px-8 sm:px-14 md:px-20 py-16 sm:py-20 md:py-28 text-center"
           style={{
@@ -90,7 +101,7 @@ export default function AuditCTA() {
                 className="text-[10px] sm:text-xs font-semibold tracking-[0.18em] uppercase"
                 style={{ color: "#FF5A1F" }}
               >
-                $120 value — Free
+                {data.badge}
               </span>
             </div>
 
@@ -99,7 +110,7 @@ export default function AuditCTA() {
               className="audit-heading text-4xl md:text-5xl lg:text-5xl xl:text-6xl max-w-4xl mx-auto leading-[0.9] sm:leading-[0.88] mb-6"
               style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
             >
-              {["Claim Your", "Free Growth", "Audit."].map(
+              {data.headingLines.map(
                 (line, i) => (
                   <span key={i} className="block" style={{ opacity: 0 }}>
                     {line}
@@ -113,8 +124,7 @@ export default function AuditCTA() {
               className="audit-sub text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-10"
               style={{ color: "rgba(255,245,240,0.55)", opacity: 0 }}
             >
-              Get a 30-minute strategy sprint with our senior consultants to map
-              the quick wins and long-term growth plays tailored to your brand.
+              {data.description}
             </p>
 
             {/* CTA Form */}

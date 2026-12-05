@@ -16,16 +16,9 @@ import {
 import Link from "next/link";
 import { DEFAULT_SECTIONS, DEFAULT_SERVICES } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
-
-const navLinks = [
-  { label: "Services", href: "/services" },
-  { label: "Portfolio", href: "/portfolio" },
-  { label: "Blog", href: "/blog" },
-  { label: "About", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
 
 const defaultServiceLinks = DEFAULT_SERVICES.map((s) => ({
   label: s.title,
@@ -52,6 +45,7 @@ export default function Footer({
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
+  const { reduceMotion } = useMotionPreference();
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,10 +71,10 @@ export default function Footer({
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReduced) return;
+      if (reduceMotion) {
+        revealMotionElements(footerRef.current, ".footer-col");
+        return;
+      }
 
       gsap.fromTo(
         ".footer-col",
@@ -91,22 +85,22 @@ export default function Footer({
         }
       );
     },
-    { scope: footerRef }
+    { scope: footerRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
     <footer
       ref={footerRef}
-      className="relative bg-black px-4 sm:px-6 md:px-8 pt-16 sm:pt-20 pb-8"
+      className="relative bg-black px-4 sm:px-6 md:px-8 lg:px-12 pt-16 sm:pt-20 pb-8"
       style={{ borderTop: "1px solid rgba(255,245,240,0.06)" }}
     >
-      <div className="w-full">
+      <div className="w-full max-w-site mx-auto">
         {/* Main footer grid */}
         <div className="footer-grid grid grid-cols-2 md:grid-cols-5 gap-10 md:gap-8 mb-14">
           {/* Brand col */}
           <div className="footer-col col-span-2 md:col-span-2 pr-0 md:pr-12" style={{ opacity: 0 }}>
             <div className="mb-4">
-              <img src="/logo.svg" alt="Jarwix" className="h-5 w-auto" />
+              <img src={data.logoImage} alt="Jarwix" className="h-5 w-auto" />
             </div>
             <p
               className="text-xs leading-relaxed mb-5"
@@ -123,19 +117,20 @@ export default function Footer({
 
             {/* Newsletter */}
             <div>
-              <p className="text-xs font-semibold mb-3 text-[#FFF5F0]">Subscribe to our newsletter</p>
+              <p className="text-xs font-semibold mb-3 text-[#FFF5F0]">{data.newsletterTitle}</p>
               <form onSubmit={handleSubscribe} className="relative flex items-center max-w-sm">
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Your email address"
+                  placeholder={data.newsletterPlaceholder}
                   className="w-full bg-[#1A1A1A] border border-[rgba(255,90,31,0.15)] rounded-full px-4 py-2.5 text-xs text-[#FFF5F0] outline-none focus:border-[#FF5A1F] transition-colors pr-10"
                   required
                 />
                 <button
                   type="submit"
                   disabled={status === "loading"}
+                  aria-label={data.newsletterButtonAriaLabel}
                   className="absolute right-1 top-1 bottom-1 w-8 rounded-full flex items-center justify-center transition-all duration-300 disabled:opacity-50"
                   style={{ background: "#FF5A1F" }}
                 >
@@ -159,10 +154,10 @@ export default function Footer({
               className="text-[10px] tracking-[0.18em] uppercase font-semibold mb-5"
               style={{ color: "rgba(255,245,240,0.35)" }}
             >
-              Navigation
+              {data.navColumnTitle}
             </p>
             <ul className="space-y-3">
-              {navLinks.map((link) => (
+              {data.navLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -188,7 +183,7 @@ export default function Footer({
               className="text-[10px] tracking-[0.18em] uppercase font-semibold mb-5"
               style={{ color: "rgba(255,245,240,0.35)" }}
             >
-              Services
+              {data.servicesColumnTitle}
             </p>
             <ul className="space-y-3">
               {serviceLinks.map((link) => (
@@ -217,7 +212,7 @@ export default function Footer({
               className="text-[10px] tracking-[0.18em] uppercase font-semibold mb-5"
               style={{ color: "rgba(255,245,240,0.35)" }}
             >
-              Follow us
+              {data.socialsColumnTitle}
             </p>
             <ul className="space-y-2.5">
               {data.socials.map(({ label, href }) => {

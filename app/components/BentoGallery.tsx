@@ -13,11 +13,67 @@ import {
   RiPenNibLine,
   RiRobotLine,
   RiArrowRightLine,
+  type RemixiconComponentType,
 } from "@remixicon/react";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
-import type { SiteSectionMap } from "@/lib/cms-schemas";
+import type { ServiceIconName, SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, Flip);
+
+const ICON_MAP: Record<ServiceIconName, RemixiconComponentType> = {
+  megaphone: RiMegaphoneLine,
+  global: RiGlobalLine,
+  "pen-nib": RiPenNibLine,
+  robot: RiRobotLine,
+};
+
+const CARD_SLOTS = [
+  {
+    cls: "bfc-dm",
+    mobileClass: "h-44 col-start-1 col-end-3 row-start-2",
+    sizes: "(max-width: 640px) 100vw, 50vw",
+    priority: true,
+    overlay: "from-black/42 via-black/10 to-transparent",
+    iconBoxClass: "w-6 h-6 sm:w-7 sm:h-7 rounded-lg mb-2",
+    iconSize: 12,
+    titleClass: "uppercase text-xs font-semibold leading-tight",
+    subClass: "text-[10px] mt-0.5",
+  },
+  {
+    cls: "bfc-auto",
+    mobileClass: "h-44 col-start-1 col-end-3 row-start-3",
+    sizes: "(max-width: 640px) 100vw, 50vw",
+    priority: false,
+    overlay: "from-black/42 via-black/10 to-transparent",
+    iconBoxClass: "w-6 h-6 sm:w-7 sm:h-7 rounded-lg mb-2",
+    iconSize: 12,
+    titleClass: "uppercase text-xs font-semibold leading-tight",
+    subClass: "text-[10px] mt-0.5",
+  },
+  {
+    cls: "bfc-web",
+    mobileClass: "h-36 col-start-1 row-start-4",
+    sizes: "(max-width: 640px) 50vw, 25vw",
+    priority: false,
+    overlay: "from-black/60 via-black/20 to-transparent",
+    iconBoxClass: "w-7 h-7 rounded-xl mb-2",
+    iconSize: 14,
+    titleClass: "uppercase text-[11px] font-semibold leading-tight mb-1",
+    subClass: "text-[10px]",
+  },
+  {
+    cls: "bfc-creat",
+    mobileClass: "h-36 col-start-2 row-start-4",
+    sizes: "(max-width: 640px) 50vw, 25vw",
+    priority: false,
+    overlay: "from-black/60 via-black/20 to-transparent",
+    iconBoxClass: "w-7 h-7 rounded-xl mb-2",
+    iconSize: 14,
+    titleClass: "uppercase text-[11px] font-semibold leading-tight mb-1",
+    subClass: "text-[10px]",
+  },
+] as const;
 
 export default function BentoGallery({
   data = DEFAULT_SECTIONS["home.bento"],
@@ -26,18 +82,17 @@ export default function BentoGallery({
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const grid = gridRef.current;
       if (!grid) return;
 
       // ── Reduced motion ──────────────────────────────────────
-      if (prefersReduced) {
+      if (reduceMotion) {
         grid.classList.add("bento-final");
-        gsap.set(".bg-heading-word", { opacity: 1, y: 0 });
-        gsap.set(".bg-card", { autoAlpha: 1 });
+        revealMotionElements(sectionRef.current, ".bg-heading-word, .bg-card");
         return () => grid.classList.remove("bento-final");
       }
 
@@ -93,7 +148,7 @@ export default function BentoGallery({
         invalidateOnRefresh: true,
       });
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   const accent = "#FF5A1F";
@@ -109,11 +164,11 @@ export default function BentoGallery({
   return (
     <section
       ref={sectionRef}
-      className="relative bg-black py-16 sm:py-24 px-4 sm:px-6 md:px-8"
+      className="relative bg-black py-16 sm:py-24 px-4 sm:px-6 md:px-8 lg:px-12"
     >
       <div className="bg-noise absolute inset-0 opacity-[0.1] pointer-events-none" />
 
-      <div className="relative z-10 max-w-7xl mx-auto">
+      <div className="relative z-10 max-w-site mx-auto w-full">
         {/* Heading */}
         <div className="bg-heading mb-8 sm:mb-10">
           <p className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-3" style={{ color: accent }}>
@@ -172,106 +227,51 @@ export default function BentoGallery({
             </div>
           </div>
 
-          {/* ── Digital Marketing ── mobile full-width row2 */}
-          <div
-            className="bg-card bfc-dm rounded-2xl overflow-hidden relative
-                        h-44 col-start-1 col-end-3 row-start-2"
-            style={{ opacity: 0 }}
-          >
-            <Image
-              src="/generated_image/webp/lone-figure-standing-on-a-dark-floating-rock-island-in-deep-space-holding-a-glowing-tablet.webp"
-              alt="Digital Marketing"
-              fill
-              className="object-cover"
-              sizes="(max-width: 640px) 100vw, 50vw"
-              priority
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-black/10 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center mb-2"
-                style={{ background: "rgba(255,90,31,0.2)", }}>
-                <RiMegaphoneLine size={12} style={{ color: accent }} />
+          {CARD_SLOTS.map((slot, idx) => {
+            const card = data.showcaseCards[idx] ?? DEFAULT_SECTIONS["home.bento"].showcaseCards[idx];
+            if (!card) return null;
+            const CardIcon = ICON_MAP[card.iconName] ?? RiMegaphoneLine;
+            const tint = card.accentColor || accent;
+            return (
+              <div
+                key={`${slot.cls}-${idx}`}
+                className={`bg-card ${slot.cls} rounded-2xl overflow-hidden relative ${slot.mobileClass}`}
+                style={{ opacity: 0 }}
+              >
+                <Image
+                  src={card.image}
+                  alt={card.title}
+                  fill
+                  className="object-cover"
+                  sizes={slot.sizes}
+                  priority={slot.priority}
+                />
+                <div className={`absolute inset-0 bg-gradient-to-t ${slot.overlay}`} />
+                <Link
+                  href={card.href}
+                  aria-label={card.title}
+                  className="absolute inset-0 z-10"
+                />
+                <div className="absolute bottom-0 left-0 right-0 z-20 pointer-events-none p-4 sm:p-5">
+                  <div
+                    className={`${slot.iconBoxClass} flex items-center justify-center`}
+                    style={{ background: "rgba(255,90,31,0.2)" }}
+                  >
+                    <CardIcon size={slot.iconSize} style={{ color: tint }} />
+                  </div>
+                  <p
+                    className={slot.titleClass}
+                    style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
+                  >
+                    {card.title}
+                  </p>
+                  <p className={slot.subClass} style={{ color: "rgba(255,245,240,0.55)" }}>
+                    {card.subtitle}
+                  </p>
+                </div>
               </div>
-              <p className="uppercase text-xs font-semibold leading-tight"
-                style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}>Digital Marketing</p>
-              <p className="text-[10px] mt-0.5" style={{ color: "rgba(255,245,240,0.55)" }}>AI-powered</p>
-            </div>
-          </div>
-
-          {/* ── Automation ── mobile full-width row3 */}
-          <div
-            className="bg-card bfc-auto rounded-2xl overflow-hidden relative
-                        h-44 col-start-1 col-end-3 row-start-3"
-            style={{ opacity: 0 }}
-          >
-            <Image
-              src="/generated_image/webp/lone-robotic-arm-emerging-from-dark-void-single-glowing-amber.webp"
-              alt="Automation & AI"
-              fill
-              className="object-cover"
-              sizes="(max-width: 640px) 100vw, 50vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/42 via-black/10 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center mb-2"
-                style={{ background: "rgba(255,90,31,0.2)", }}>
-                <RiRobotLine size={12} style={{ color: accent }} />
-              </div>
-              <p className="uppercase text-xs font-semibold leading-tight"
-                style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}>Automation & AI</p>
-              <p className="text-[10px] mt-0.5" style={{ color: "rgba(255,245,240,0.55)" }}>Systems that run 24/7</p>
-            </div>
-          </div>
-
-          {/* ── Web & SEO ── mobile col1 row4 */}
-          <div
-            className="bg-card bfc-web rounded-2xl overflow-hidden relative
-                        h-36 col-start-1 row-start-4"
-            style={{ opacity: 0 }}
-          >
-            <Image
-              src="/generated_image/webp/single-glowing-wireframe-structure-rising-from-dark-ocean-one-tiny-figure-beside-it-amber-light-vast-empty-sky-cinematic-aerial.webp"
-              alt="Web & SEO"
-              fill
-              className="object-cover"
-              sizes="(max-width: 640px) 50vw, 25vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
-              <div className="w-7 h-7 rounded-xl flex items-center justify-center mb-2"
-                style={{ background: "rgba(255,90,31,0.2)", }}>
-                <RiGlobalLine size={14} style={{ color: accent }} />
-              </div>
-              <p className="uppercase text-[11px] font-semibold leading-tight mb-1"
-                style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}>Web & SEO</p>
-              <p className="text-[10px]" style={{ color: "rgba(255,245,240,0.55)" }}>Speed · Conversions</p>
-            </div>
-          </div>
-
-          {/* ── Creative Design ── mobile col2 row4 */}
-          <div
-            className="bg-card bfc-creat rounded-2xl overflow-hidden relative
-                        h-36 col-start-2 row-start-4"
-            style={{ opacity: 0 }}
-          >
-            <Image
-              src="/generated_image/webp/artist-standing-before-single-enormous-blank-canvas-glowing-amber-dark-studio-minimal.webp"
-              alt="Creative Design"
-              fill
-              className="object-cover"
-              sizes="(max-width: 640px) 50vw, 25vw"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
-              <div className="w-7 h-7 rounded-xl flex items-center justify-center mb-2"
-                style={{ background: "rgba(255,90,31,0.2)", }}>
-                <RiPenNibLine size={14} style={{ color: accent }} />
-              </div>
-              <p className="uppercase text-[11px] font-semibold leading-tight mb-1"
-                style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}>Creative Design</p>
-              <p className="text-[10px]" style={{ color: "rgba(255,245,240,0.55)" }}>Brands to remember</p>
-            </div>
-          </div>
+            );
+          })}
 
           {/* ── Always On stat ── mobile full-width row5 */}
           <div

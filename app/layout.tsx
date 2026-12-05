@@ -3,36 +3,77 @@ import Script from "next/script";
 import "./globals.css";
 import LenisProvider from "./components/LenisProvider";
 import Loader from "./components/Loader";
+import { MotionProvider } from "./components/MotionProvider";
+import { getSiteSection } from "@/lib/cms";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://jarwix-agency.com'),
-  title: "Jarwix — AI-Powered Growth Agency for Ambitious Businesses",
-  description:
-    "Jarwix is an AI-powered growth agency helping small-to-mid businesses dominate online — without the complexity. Marketing + automation + web — done right. Elevate with AI.",
-  openGraph: {
-    title: "Jarwix — AI-Powered Growth Agency",
-    description:
-      "AI-powered marketing for ambitious businesses. Elevate with AI.",
-    type: "website",
-  },
-  icons: {
-    icon: [
-      { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-    ],
-    shortcut: "/favicon/favicon.ico",
-    apple: "/favicon/apple-touch-icon.png",
-  },
-  manifest: "/favicon/site.webmanifest",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSiteSection("site.seo");
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://jarwix.com"),
+    title: seo.defaultTitle,
+    description: seo.defaultDescription,
+    openGraph: {
+      title: `${seo.siteName} — ${seo.ogHeadline}`,
+      description: seo.defaultDescription,
+      type: "website",
+    },
+    icons: {
+      icon: [
+        { url: "/favicon/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+        { url: "/favicon/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      ],
+      shortcut: "/favicon/favicon.ico",
+      apple: "/favicon/apple-touch-icon.png",
+    },
+    manifest: "/favicon/site.webmanifest",
+  };
+}
 
-export default function RootLayout({
+function resolveActiveAnnouncement(
+  announcement: Awaited<ReturnType<typeof getSiteSection<"site.announcement">>>
+) {
+  if (!announcement.enabled) return null;
+  const now = Date.now();
+  if (announcement.startsAt) {
+    const startMs = Date.parse(announcement.startsAt);
+    if (!Number.isNaN(startMs) && now < startMs) return null;
+  }
+  if (announcement.endsAt) {
+    const endMs = Date.parse(announcement.endsAt);
+    if (!Number.isNaN(endMs) && now > endMs) return null;
+  }
+  return announcement;
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [seo, theme, rawAnnouncement] = await Promise.all([
+    getSiteSection("site.seo"),
+    getSiteSection("site.theme"),
+    getSiteSection("site.announcement"),
+  ]);
+  const gtmId = seo.gtmId?.trim();
+  const activeAnnouncement = resolveActiveAnnouncement(rawAnnouncement);
+
+  const themeVars = {
+    "--jarwix-primary": theme.accentColor,
+    "--jarwix-bg": theme.backgroundColor,
+    "--jarwix-surface": theme.surfaceColor,
+    "--jarwix-text": theme.textColor,
+    "--jarwix-container": `${theme.maxWidthPx / 16}rem`,
+    "--jarwix-heading-transform": theme.displayHeadingUppercase ? "uppercase" : "none",
+  } as React.CSSProperties;
+
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+      style={themeVars}
+    >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -42,21 +83,32 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <Loader />
-        <LenisProvider>{children}</LenisProvider>
-        <Script
-          id="gtm-script"
-          src="https://www.googletagmanager.com/gtm.js?id=GTM-NSVBNMQM"
-          strategy="afterInteractive"
-        />
-        <Script id="gtag-init" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-          `}
-        </Script>
-      </body>
-    </html>
-  );
-}
+        <MotionProvider announcement={activeAnnouncement}>
+          <Loader
+            show={theme.showLoader}
+            tagline={theme.loaderTagline}
+            backgroundColor={theme.backgroundColor}
+            accentColor={theme.accentColor}
+          />
+          <LenisProvider>{children}</LenisProvider>
+        </MotionProvider>
+          {gtmId && (
+            <>
+              <Script
+                id="gtm-script"
+                src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`}
+                strategy="afterInteractive"
+              />
+              <Script id="gtag-init" strategy="afterInteractive">
+                {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+              `}
+              </Script>
+            </>
+          )}
+        </body>
+      </html>
+    );
+  }

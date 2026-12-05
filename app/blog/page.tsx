@@ -4,15 +4,17 @@ import { RiArrowRightLine } from "@remixicon/react";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import AuditCTA from "../components/AuditCTA";
-import { getPublishedPosts, getServices, getSiteSection } from "@/lib/cms";
+import { getPublishedPosts, getSiteChrome, getSiteSection } from "@/lib/cms";
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: "Blog & Insights — Jarwix",
-  description:
-    "AI-powered marketing playbooks, web & SEO engineering guides, and automation case studies from Jarwix.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSiteSection("site.seo");
+  return {
+    title: seo.pages.blog.title,
+    description: seo.pages.blog.description,
+  };
+}
 
 function formatDate(date: Date | null): string {
   if (!date) return "";
@@ -24,36 +26,37 @@ function formatDate(date: Date | null): string {
 }
 
 export default async function BlogPage() {
-  const [posts, footerData, services] = await Promise.all([
+  const [posts, blogCopy, auditData, chrome] = await Promise.all([
     getPublishedPosts(),
-    getSiteSection("site.footer"),
-    getServices(),
+    getSiteSection("blog.page"),
+    getSiteSection("home.audit"),
+    getSiteChrome(),
   ]);
 
   return (
     <>
-      <Navbar />
-      <main className="min-h-screen bg-[#050505] pt-32 pb-24 px-4 sm:px-8 md:px-12">
-        <div className="max-w-7xl mx-auto">
+      <Navbar data={chrome.nav} />
+      <main className="min-h-screen bg-[#050505] pt-32 pb-24 px-4 sm:px-6 md:px-8 lg:px-12">
+        <div className="max-w-site mx-auto w-full">
           {/* Header */}
           <div className="mb-16 md:mb-20 text-center max-w-3xl mx-auto">
             <p
               className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-5"
               style={{ color: "#FF5A1F" }}
             >
-              Insights & Playbooks
+              {blogCopy.eyebrow}
             </p>
             <h1
               className="text-5xl sm:text-6xl md:text-7xl leading-[0.9] mb-6"
               style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
             >
-              Growth by design.
+              {blogCopy.heading}
             </h1>
             <p
               className="text-sm sm:text-base leading-relaxed"
               style={{ color: "rgba(255,245,240,0.6)" }}
             >
-              Field notes on AI marketing, technical SEO, brand systems, and workflow automation from the Jarwix team.
+              {blogCopy.description}
             </p>
           </div>
 
@@ -139,25 +142,22 @@ export default async function BlogPage() {
                 className="text-lg uppercase mb-3"
                 style={{ fontFamily: '"Hanson Bold", serif', color: "#FFF5F0" }}
               >
-                No published articles yet
+                {blogCopy.emptyTitle}
               </p>
               <p
                 className="text-sm leading-relaxed"
                 style={{ color: "rgba(255,245,240,0.5)" }}
               >
-                Draft and publish articles directly through the Jarwix CMS MCP server using the <code className="text-[#FF5A1F]">upsert_post</code> and <code className="text-[#FF5A1F]">publish_post</code> tools.
+                {blogCopy.emptyBody}
               </p>
             </div>
           )}
         </div>
       </main>
-      <AuditCTA />
+      <AuditCTA data={auditData} />
       <Footer
-        data={footerData}
-        serviceLinks={services.map((s) => ({
-          label: s.title,
-          href: `/services/${s.slug}`,
-        }))}
+        data={chrome.footer}
+        serviceLinks={chrome.serviceLinks}
       />
     </>
   );

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { RiArrowRightLine } from "@remixicon/react";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { revealMotionElements, useMotionPreference } from "../components/MotionProvider";
 
 export default function ServicesHero({
   data = DEFAULT_SECTIONS["services.hero"],
@@ -14,9 +15,15 @@ export default function ServicesHero({
   data?: SiteSectionMap["services.hero"];
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
+      if (reduceMotion) {
+        revealMotionElements(containerRef.current, ".hero-tag, .split-char, .hero-desc");
+        return;
+      }
+
       const isLoaderActive = document.querySelector(".ldr-tagline") !== null;
       const initialDelay = isLoaderActive ? 2.6 : 0.1;
 
@@ -50,7 +57,7 @@ export default function ServicesHero({
         "-=0.8"
       );
     },
-    { scope: containerRef }
+    { scope: containerRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   const splitChars = (text: string) => {
@@ -66,7 +73,7 @@ export default function ServicesHero({
   };
 
   return (
-    <div ref={containerRef} className="relative z-10 max-w-7xl mx-auto w-full">
+    <div ref={containerRef} className="relative z-10 max-w-site mx-auto w-full">
       <p
         className="hero-tag text-[10px] tracking-[0.22em] uppercase font-semibold mb-5"
         style={{ color: "#FF5A1F" }}

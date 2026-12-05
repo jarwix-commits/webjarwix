@@ -6,7 +6,6 @@
     "dev": "next dev -p 3050",
     "prebuild": "prisma generate",
     "build": "next build",
-    "postbuild": "next-sitemap",
     "start": "next start",
     "lint": "eslint",
     "mcp:stdio": "node scripts/mcp-stdio.mjs"

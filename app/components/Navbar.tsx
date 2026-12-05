@@ -1,25 +1,76 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import gsap from "gsap";
-import { RiArrowRightLine, RiMenuLine, RiCloseLine } from "@remixicon/react";
+import { RiArrowRightLine, RiMenuLine, RiCloseLine, RiPauseCircleLine, RiPlayCircleLine } from "@remixicon/react";
 import Link from "next/link";
 import MultiStepAuditForm from "./MultiStepAuditForm";
+import {
+  ANNOUNCEMENT_DISMISS_KEY,
+  revealMotionElements,
+  useMotionPreference,
+  useSiteAnnouncement,
+} from "./MotionProvider";
+import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import type { SiteSectionMap } from "@/lib/cms-schemas";
 
-const navLinks = [
-  { label: "Services", href: "/services" },
-  { label: "Portfolio", href: "/portfolio" },
-  { label: "Blog", href: "/blog" },
-  { label: "About", href: "/about" },
-  { label: "Contact", href: "/contact" },
-];
+const dismissListeners = new Set<() => void>();
 
-export default function Navbar() {
+function readDismissedSignature(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(ANNOUNCEMENT_DISMISS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function subscribeDismissed(cb: () => void): () => void {
+  dismissListeners.add(cb);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === ANNOUNCEMENT_DISMISS_KEY || e.key === null) cb();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    dismissListeners.delete(cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export default function Navbar({
+  data = DEFAULT_SECTIONS["site.nav"],
+}: {
+  data?: SiteSectionMap["site.nav"];
+}) {
   const navRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
+  const { reduceMotion, toggleReduceMotion } = useMotionPreference();
+  const announcement = useSiteAnnouncement();
+  const dismissedSignature = useSyncExternalStore(
+    subscribeDismissed,
+    readDismissedSignature,
+    () => null
+  );
+
+  const announcementSignature = announcement
+    ? `${announcement.badge ?? ""}|${announcement.text}|${announcement.linkHref ?? ""}`
+    : null;
+  const showAnnouncement = Boolean(
+    announcement && announcementSignature && dismissedSignature !== announcementSignature
+  );
+
+  const dismissAnnouncement = () => {
+    if (!announcementSignature) return;
+    try {
+      window.localStorage.setItem(ANNOUNCEMENT_DISMISS_KEY, announcementSignature);
+    } catch {
+      // Ignore storage access errors
+    }
+    for (const listener of dismissListeners) listener();
+  };
 
   useEffect(() => {
     gsap.fromTo(
@@ -43,6 +94,11 @@ export default function Navbar() {
     const menu = mobileMenuRef.current;
     if (!menu) return;
     if (menuOpen) {
+      if (reduceMotion) {
+        revealMotionElements(menu, ".mobile-link");
+        gsap.set(menu, { opacity: 1, y: 0 });
+        return;
+      }
       gsap.fromTo(
         menu,
         { opacity: 0, y: -10 },
@@ -54,18 +110,105 @@ export default function Navbar() {
         { y: 0, opacity: 1, duration: 0.35, stagger: 0.06, ease: "power3.out", delay: 0.05 }
       );
     } else {
+      if (reduceMotion) {
+        gsap.set(menu, { opacity: 0, y: 0 });
+        return;
+      }
       gsap.to(menu, { opacity: 0, y: -6, duration: 0.2, ease: "power2.in" });
     }
-  }, [menuOpen]);
+  }, [menuOpen, reduceMotion]);
 
   const handleLinkClick = () => setMenuOpen(false);
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-4 px-4">
+      <header className="fixed top-0 left-0 right-0 z-50 flex flex-col items-center gap-2 pt-3 px-4 pointer-events-none">
+        {showAnnouncement && announcement && (
+          <div
+            className="pointer-events-auto flex items-center justify-center gap-2.5 rounded-full px-4 py-1.5 text-[11px] max-w-2xl"
+            style={{
+              background:
+                announcement.tone === "success"
+                  ? "rgba(16,42,24,0.92)"
+                  : announcement.tone === "dark"
+                    ? "rgba(20,20,20,0.94)"
+                    : "rgba(38,14,6,0.94)",
+              border:
+                announcement.tone === "success"
+                  ? "1px solid rgba(34,197,94,0.35)"
+                  : "1px solid rgba(255,90,31,0.35)",
+              backdropFilter: "blur(14px)",
+              color: "#FFF5F0",
+            }}
+          >
+            {announcement.badge && (
+              <span
+                className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-widest"
+                style={{
+                  background:
+                    announcement.tone === "success"
+                      ? "rgba(34,197,94,0.18)"
+                      : "rgba(255,90,31,0.22)",
+                  color: announcement.tone === "success" ? "#4ADE80" : "#FF5A1F",
+                }}
+              >
+                {announcement.badge}
+              </span>
+            )}
+            <span className="truncate" style={{ color: "rgba(255,245,240,0.86)" }}>
+              {announcement.text}
+            </span>
+            {announcement.linkHref &&
+              announcement.linkLabel &&
+              (announcement.linkHref === "#audit" ? (
+                <button
+                  type="button"
+                  onClick={() => setIsAuditModalOpen(true)}
+                  className="shrink-0 font-semibold underline underline-offset-2 cursor-pointer"
+                  style={{
+                    color: announcement.tone === "success" ? "#4ADE80" : "#FF5A1F",
+                  }}
+                >
+                  {announcement.linkLabel}
+                </button>
+              ) : announcement.linkHref.startsWith("http") ? (
+                <a
+                  href={announcement.linkHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 font-semibold underline underline-offset-2"
+                  style={{
+                    color: announcement.tone === "success" ? "#4ADE80" : "#FF5A1F",
+                  }}
+                >
+                  {announcement.linkLabel}
+                </a>
+              ) : (
+                <Link
+                  href={announcement.linkHref}
+                  className="shrink-0 font-semibold underline underline-offset-2"
+                  style={{
+                    color: announcement.tone === "success" ? "#4ADE80" : "#FF5A1F",
+                  }}
+                >
+                  {announcement.linkLabel}
+                </Link>
+              ))}
+            {announcement.dismissible && (
+              <button
+                type="button"
+                aria-label="Dismiss announcement"
+                onClick={dismissAnnouncement}
+                className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer ml-0.5"
+              >
+                <RiCloseLine size={14} />
+              </button>
+            )}
+          </div>
+        )}
         <div
           ref={navRef}
-          className="flex items-center gap-4 rounded-full px-4 py-2 transition-all duration-300 w-full max-w-xl sm:w-auto sm:max-w-none"
+          className="pointer-events-auto flex items-center gap-4 rounded-full px-4 py-2 transition-all duration-300 w-full max-w-xl sm:w-auto sm:max-w-none"
           style={{
             background: scrolled ? "rgba(14,14,14,0.92)" : "rgba(14,14,14,0.75)",
             backdropFilter: "blur(16px)",
@@ -75,14 +218,14 @@ export default function Navbar() {
         >
           {/* Logo */}
           <Link href="/" className="flex items-center shrink-0">
-            <img src="/logo.svg" alt="Jarwix" className="h-5 w-auto" />
+            <img src={data.logoImage} alt={data.brandName} className="h-5 w-auto" />
           </Link>
 
           <div className="hidden sm:block w-px h-4 bg-white/10" />
 
           {/* Desktop Links */}
           <nav className="hidden sm:flex items-center gap-5">
-            {navLinks.map((link) => (
+            {data.links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -96,6 +239,28 @@ export default function Navbar() {
             ))}
           </nav>
 
+          {/* Reduce Motion toggle — desktop */}
+          <button
+            type="button"
+            onClick={toggleReduceMotion}
+            aria-pressed={reduceMotion}
+            aria-label={reduceMotion ? "Enable animations" : "Reduce motion"}
+            title={reduceMotion ? "Enable animations" : "Reduce motion"}
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors duration-200 cursor-pointer"
+            style={{
+              background: reduceMotion ? "rgba(255,90,31,0.16)" : "rgba(255,245,240,0.06)",
+              border: reduceMotion
+                ? "1px solid rgba(255,90,31,0.4)"
+                : "1px solid rgba(255,245,240,0.1)",
+              color: reduceMotion ? "#FF5A1F" : "rgba(255,245,240,0.65)",
+            }}
+          >
+            {reduceMotion ? <RiPlayCircleLine size={13} /> : <RiPauseCircleLine size={13} />}
+            <span className="hidden md:inline">
+              {reduceMotion ? "Motion Off" : data.motionToggleLabel}
+            </span>
+          </button>
+
           {/* CTA — desktop */}
           <button
             onClick={() => setIsAuditModalOpen(true)}
@@ -105,7 +270,7 @@ export default function Navbar() {
               color: "#FFF5F0",
               }}
           >
-            Free Audit
+            {data.ctaLabel}
             <RiArrowRightLine size={12} />
           </button>
 
@@ -119,7 +284,7 @@ export default function Navbar() {
                 color: "#FFF5F0",
                 }}
             >
-              Free Audit
+              {data.ctaLabel}
               <RiArrowRightLine size={12} />
             </button>
 
@@ -155,7 +320,7 @@ export default function Navbar() {
           }}
         >
           <nav className="flex flex-col gap-1">
-            {navLinks.map((link) => (
+            {data.links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -178,16 +343,33 @@ export default function Navbar() {
           </nav>
 
           <div
-            className="mt-4 pt-4"
+            className="mt-4 pt-4 flex items-center justify-between gap-3"
             style={{ borderTop: "1px solid rgba(255,245,240,0.06)" }}
           >
             <a
-              href="mailto:info@jarwix.com"
+              href={`mailto:${data.contactEmail}`}
               className="mobile-link text-xs"
               style={{ color: "rgba(255,245,240,0.35)" }}
             >
-              info@jarwix.com
+              {data.contactEmail}
             </a>
+
+            <button
+              type="button"
+              onClick={toggleReduceMotion}
+              aria-pressed={reduceMotion}
+              className="mobile-link inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium cursor-pointer transition-colors duration-200"
+              style={{
+                background: reduceMotion ? "rgba(255,90,31,0.16)" : "rgba(255,245,240,0.06)",
+                border: reduceMotion
+                  ? "1px solid rgba(255,90,31,0.4)"
+                  : "1px solid rgba(255,245,240,0.1)",
+                color: reduceMotion ? "#FF5A1F" : "rgba(255,245,240,0.7)",
+              }}
+            >
+              {reduceMotion ? <RiPlayCircleLine size={13} /> : <RiPauseCircleLine size={13} />}
+              {reduceMotion ? "Motion Off" : data.motionToggleLabel}
+            </button>
           </div>
         </div>
       )}

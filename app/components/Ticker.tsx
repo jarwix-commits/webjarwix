@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
+import { useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP);
 
@@ -22,13 +23,11 @@ export default function Ticker({
   items = DEFAULT_SECTIONS["home.ticker"].items,
 }: TickerProps) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-      if (prefersReduced) return;
+      if (reduceMotion) return;
 
       gsap.to(trackRef.current, {
         xPercent: direction === "right" ? -50 : 50,
@@ -37,7 +36,7 @@ export default function Ticker({
         ease: "none",
       });
     },
-    { scope: trackRef }
+    { scope: trackRef, dependencies: [reduceMotion, direction, speed], revertOnUpdate: true }
   );
 
   // Duplicate items for seamless loop

@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import ServicePage from "../../components/ServicePage";
-import { getServiceBySlug, getServices } from "@/lib/cms";
+import {
+  buildPageOgImages,
+  getActiveRedirect,
+  getServiceBySlug,
+  getServices,
+  getSiteSection,
+} from "@/lib/cms";
 
 export const revalidate = 60;
 
@@ -16,13 +22,28 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const service = await getServiceBySlug(slug);
+  const [service, seo] = await Promise.all([
+    getServiceBySlug(slug),
+    getSiteSection("site.seo"),
+  ]);
   if (!service) {
-    return { title: "Service Not Found — Jarwix" };
+    return { title: `Service Not Found — ${seo.siteName}` };
   }
+  const title = service.seoTitle ?? `${service.title} — ${seo.siteName}`;
+  const description = service.seoDescription ?? service.description;
   return {
-    title: service.seoTitle ?? `${service.title} — Jarwix`,
-    description: service.seoDescription ?? service.description,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: buildPageOgImages({
+        fallbackImage: service.heroImage,
+        title: service.title,
+        subtitle: service.tagline,
+        badge: `${service.number} / Service`,
+      }),
+    },
   };
 }
 
@@ -32,7 +53,17 @@ export default async function DynamicServicePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const service = await getServiceBySlug(slug);
+  const activeRedirect = await getActiveRedirect(`/services/${slug}`);
+  if (activeRedirect) {
+    if (activeRedirect.permanent) permanentRedirect(activeRedirect.destination);
+    redirect(activeRedirect.destination);
+  }
+
+  const [service, pageCopy, auditData] = await Promise.all([
+    getServiceBySlug(slug),
+    getSiteSection("services.page"),
+    getSiteSection("home.audit"),
+  ]);
   if (!service) notFound();
 
   return (
@@ -50,6 +81,8 @@ export default async function DynamicServicePage({
         results: service.results,
         faqs: service.faqs,
       }}
+      labels={pageCopy}
+      auditData={auditData}
     />
   );
 }

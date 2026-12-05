@@ -9,8 +9,9 @@
 }
 
 @theme {
-  --color-primary: #FF5A1F;
+  --color-primary: var(--jarwix-primary, #FF5A1F);
   --font-serif: "Hanson Bold", serif;
+  --container-site: var(--jarwix-container, 90rem);
 }
 
 *, *::before, *::after {
@@ -21,21 +22,33 @@ html {
   scroll-behavior: smooth;
 }
 
+html[data-reduce-motion="true"] {
+  scroll-behavior: auto !important;
+}
+
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
 html, body {
   overflow-x: hidden;
 }
 
 body {
   font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: #0E0E0E;
-  color: #FFF5F0;
+  background: var(--jarwix-bg, #0E0E0E);
+  color: var(--jarwix-text, #FFF5F0);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: "Hanson Bold", serif;
-  text-transform: uppercase;
+  text-transform: var(--jarwix-heading-transform, uppercase);
   line-height: 0.95;
 }
 

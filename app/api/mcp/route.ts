@@ -1,13 +1,13 @@
 import { revalidatePath } from "next/cache";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { verifyMcpApiKey } from "@/lib/mcp/auth";
+import { guardMcpRequest } from "@/lib/mcp/auth";
 import { createJarwixMcpServer } from "@/lib/mcp/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 async function handleMcpRequest(req: Request): Promise<Response> {
-  const auth = verifyMcpApiKey(req);
+  const auth = guardMcpRequest(req, "mcp");
   if (!auth.ok) {
     return Response.json({ error: auth.message }, { status: auth.status });
   }

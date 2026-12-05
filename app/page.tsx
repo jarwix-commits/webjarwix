@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import Ticker from "./components/Ticker";
@@ -10,56 +11,62 @@ import Process from "./components/Process";
 import ParticleVortex from "./components/ParticleVortex";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
-import { getServices, getSiteSection } from "@/lib/cms";
+import { getSiteChrome, getSiteSection } from "@/lib/cms";
+import type { HomeSectionId } from "@/lib/cms-schemas";
 
 export const revalidate = 60;
 
 export default async function Home() {
   const [
+    layout,
     hero,
     ticker,
     bento,
     statement,
     servicesSection,
-    services,
+    workData,
     about,
     process,
     audit,
     contact,
-    footer,
+    chrome,
   ] = await Promise.all([
+    getSiteSection("home.layout"),
     getSiteSection("home.hero"),
     getSiteSection("home.ticker"),
     getSiteSection("home.bento"),
     getSiteSection("home.statement"),
     getSiteSection("home.services"),
-    getServices(),
+    getSiteSection("home.work"),
     getSiteSection("home.about"),
     getSiteSection("home.process"),
     getSiteSection("home.audit"),
     getSiteSection("home.contact"),
-    getSiteSection("site.footer"),
+    getSiteChrome(),
   ]);
 
-  const serviceLinks = services.map((s) => ({
-    label: s.title,
-    href: `/services/${s.slug}`,
-  }));
+  const { services, serviceLinks, nav, footer } = chrome;
+
+  const sectionRenderers: Record<HomeSectionId, ReactNode> = {
+    hero: <Hero key="hero" data={hero} />,
+    work: <WorkGallery key="work" data={workData} />,
+    ticker: <Ticker key="ticker" items={ticker.items} speed={ticker.speed} />,
+    bento: <BentoGallery key="bento" data={bento} />,
+    statement: <HorizontalScrollText key="statement" data={statement} />,
+    services: <Services key="services" section={servicesSection} services={services} />,
+    about: <About key="about" data={about} />,
+    process: <Process key="process" data={process} />,
+    audit: <ParticleVortex key="audit" data={audit} />,
+    contact: <Contact key="contact" data={contact} />,
+  };
 
   return (
     <>
-      <Navbar />
+      <Navbar data={nav} />
       <main>
-        <Hero data={hero} />
-        <Ticker items={ticker.items} speed={ticker.speed} />
-        <BentoGallery data={bento} />
-        <HorizontalScrollText data={statement} />
-        <Services section={servicesSection} services={services} />
-        <WorkGallery />
-        <About data={about} />
-        <Process data={process} />
-        <ParticleVortex data={audit} />
-        <Contact data={contact} />
+        {layout.sections
+          .filter((entry) => entry.visible)
+          .map((entry) => sectionRenderers[entry.id])}
       </main>
       <Footer data={footer} serviceLinks={serviceLinks} />
     </>

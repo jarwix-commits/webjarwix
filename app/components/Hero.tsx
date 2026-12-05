@@ -8,6 +8,7 @@ import { RiArrowRightLine } from "@remixicon/react";
 import Link from "next/link";
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
+import { useMotionPreference } from "./MotionProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -23,17 +24,20 @@ export default function Hero({
   const descRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const asteriskRef = useRef<HTMLSpanElement>(null);
+  const { reduceMotion } = useMotionPreference();
 
   useGSAP(
     () => {
-      const prefersReduced = window.matchMedia(
-        "(prefers-reduced-motion: reduce)"
-      ).matches;
-
-      if (prefersReduced) {
+      if (reduceMotion) {
         gsap.set(
-          [charsRef.current, taglineRef.current, descRef.current, ctaRef.current],
-          { opacity: 1, y: 0 }
+          [
+            ...charsRef.current,
+            asteriskRef.current,
+            taglineRef.current,
+            descRef.current,
+            ctaRef.current,
+          ],
+          { opacity: 1, y: 0, scale: 1 }
         );
         return;
       }
@@ -71,7 +75,7 @@ export default function Hero({
           "-=0.5"
         );
     },
-    { scope: sectionRef }
+    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
   );
 
   return (
@@ -98,15 +102,15 @@ export default function Hero({
         <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/37" />
 
         {/* Hero Content — Bottom Aligned */}
-        <div className="absolute bottom-0 left-0 right-0 z-10 p-5 sm:p-7 md:p-10">
-          <div className="grid grid-cols-12 gap-4 items-end">
+        <div className="absolute bottom-0 left-0 right-0 z-10 p-5 sm:p-7 md:p-10 lg:p-12">
+          <div className="max-w-site mx-auto w-full grid grid-cols-12 gap-4 items-end">
             {/* Left: Giant Heading */}
             <div className="col-span-12 lg:col-span-8">
               <h1
                 className="flex items-end uppercase leading-[0.85] tracking-[-0.05em]"
                 style={{
                   fontFamily: '"Hanson Bold", serif',
-                  fontSize: "clamp(3rem, 11.5vw, 13vw)",
+                  fontSize: "clamp(3rem, 11.5vw, 165px)",
                   color: "#FFF5F0",
                 }}
               >

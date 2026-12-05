@@ -1,12 +1,12 @@
 import { revalidatePath } from "next/cache";
-import { verifyMcpApiKey } from "@/lib/mcp/auth";
+import { guardMcpRequest } from "@/lib/mcp/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Protected webhook endpoint for on-demand ISR path invalidation. */
 export async function POST(req: Request) {
-  const auth = verifyMcpApiKey(req);
+  const auth = guardMcpRequest(req, "revalidate");
   if (!auth.ok) {
     return Response.json({ error: auth.message }, { status: auth.status });
   }

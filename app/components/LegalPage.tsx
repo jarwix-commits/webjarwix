@@ -1,6 +1,6 @@
 import Navbar from "./Navbar";
 import Footer from "./Footer";
-import { getServices, getSiteSection } from "@/lib/cms";
+import { getSiteChrome, getSiteSection } from "@/lib/cms";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
 
 export async function LegalPage({
@@ -8,18 +8,17 @@ export async function LegalPage({
 }: {
   sectionKey: "legal.privacy" | "legal.terms" | "legal.cookies";
 }) {
-  const [data, footerData, services] = await Promise.all([
+  const [data, chrome] = await Promise.all([
     getSiteSection(sectionKey),
-    getSiteSection("site.footer"),
-    getServices(),
+    getSiteChrome(),
   ]);
 
   const legal: SiteSectionMap["legal.privacy"] = data;
 
   return (
     <>
-      <Navbar />
-      <main className="min-h-screen bg-[#050505] pt-36 pb-24 px-4 sm:px-8 md:px-12">
+      <Navbar data={chrome.nav} />
+      <main className="min-h-screen bg-[#050505] pt-36 pb-24 px-4 sm:px-6 md:px-8 lg:px-12">
         <div className="max-w-3xl mx-auto">
           <p
             className="text-[10px] tracking-[0.22em] uppercase font-semibold mb-4"
@@ -74,11 +73,8 @@ export async function LegalPage({
         </div>
       </main>
       <Footer
-        data={footerData}
-        serviceLinks={services.map((s) => ({
-          label: s.title,
-          href: `/services/${s.slug}`,
-        }))}
+        data={chrome.footer}
+        serviceLinks={chrome.serviceLinks}
       />
     </>
   );

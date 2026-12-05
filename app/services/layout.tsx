@@ -1,27 +1,21 @@
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { getServices, getSiteSection } from "@/lib/cms";
+import { getSiteChrome } from "@/lib/cms";
 
 export default async function ServicesLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [footerData, services] = await Promise.all([
-    getSiteSection("site.footer"),
-    getServices(),
-  ]);
+  const chrome = await getSiteChrome();
 
   return (
     <>
-      <Navbar />
+      <Navbar data={chrome.nav} />
       <main>{children}</main>
       <Footer
-        data={footerData}
-        serviceLinks={services.map((s) => ({
-          label: s.title,
-          href: `/services/${s.slug}`,
-        }))}
+        data={chrome.footer}
+        serviceLinks={chrome.serviceLinks}
       />
     </>
   );

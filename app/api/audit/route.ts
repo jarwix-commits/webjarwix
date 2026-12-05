@@ -1,10 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
+
+const SafeWebsiteUrlField = z
+  .string()
+  .trim()
+  .max(500, "Website URL is too long.")
+  .refine((value) => {
+    if (!value) return true;
+    const lower = value.toLowerCase();
+    return !lower.startsWith("javascript:") && !lower.startsWith("data:") && !lower.startsWith("vbscript:");
+  }, "Invalid website URL.")
+  .optional()
+  .nullable();
+
+const AuditBodySchema = z.object({
+  email: z.string().trim().toLowerCase().email("Invalid email address.").max(254),
+  name: z.string().trim().max(120).optional().nullable(),
+  company: z.string().trim().max(160).optional().nullable(),
+  phoneNumber: z.string().trim().max(40).optional().nullable(),
+  websiteUrl: SafeWebsiteUrlField,
+  revenue: z.string().trim().max(80).optional().nullable(),
+  primaryGoal: z.string().trim().max(500).optional().nullable(),
+  biggestChallenge: z.string().trim().max(3000).optional().nullable(),
+});
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") || "unknown";
-  const { success } = rateLimit(ip, { windowMs: 15 * 60 * 1000, maxRequests: 5 });
+  const ip = getClientIp(req);
+  const { success } = rateLimit(`audit:${ip}`, { windowMs: 15 * 60 * 1000, maxRequests: 5 });
 
   if (!success) {
     return NextResponse.json(
@@ -14,34 +38,24 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const { email, name, company, phoneNumber, websiteUrl, revenue, primaryGoal, biggestChallenge } = body;
-
-    if (!email) {
-      return NextResponse.json(
-        { error: "Email is required." },
-        { status: 400 }
-      );
+    const rawBody = await req.json().catch(() => null);
+    const parsed = AuditBodySchema.safeParse(rawBody);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message || "Invalid request payload.";
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Invalid email address." },
-        { status: 400 }
-      );
-    }
-
+    const d = parsed.data;
     const audit = await prisma.auditRequest.create({
-      data: { 
-        email, 
-        name: name || null, 
-        company: company || null,
-        phoneNumber: phoneNumber || null,
-        websiteUrl: websiteUrl || null,
-        revenue: revenue || null,
-        primaryGoal: primaryGoal || null,
-        biggestChallenge: biggestChallenge || null
+      data: {
+        email: d.email,
+        name: d.name || null,
+        company: d.company || null,
+        phoneNumber: d.phoneNumber || null,
+        websiteUrl: d.websiteUrl || null,
+        revenue: d.revenue || null,
+        primaryGoal: d.primaryGoal || null,
+        biggestChallenge: d.biggestChallenge || null,
       },
     });
 
@@ -53,4 +67,8 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+export async function GET() {
+  return NextResponse.json({ error: "Method not allowed." }, { status: 405 });
 }
