@@ -1,4 +1,7 @@
-import type { EmailAssetIconName } from "@/app/api/email-asset/route";
+import type {
+  EmailAssetIconName,
+  EmailBannerVariant,
+} from "@/lib/email-assets";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
@@ -61,20 +64,11 @@ function inferFieldIcon(label: string, explicit?: EmailAssetIconName): EmailAsse
 }
 
 function iconUrl(siteUrl: string, name: EmailAssetIconName): string {
-  return `${siteUrl}/api/email-asset?type=icon&name=${encodeURIComponent(name)}`;
+  return `${siteUrl}/api/email-asset/icon/${encodeURIComponent(name)}.png`;
 }
 
-function bannerUrl(
-  siteUrl: string,
-  params: { eyebrow: string; title: string; tag?: string }
-): string {
-  const sp = new URLSearchParams({
-    type: "banner",
-    eyebrow: params.eyebrow,
-    title: params.title,
-  });
-  if (params.tag) sp.set("tag", params.tag);
-  return `${siteUrl}/api/email-asset?${sp.toString()}`;
+function bannerUrl(siteUrl: string, variant: EmailBannerVariant): string {
+  return `${siteUrl}/api/email-asset/banner/${encodeURIComponent(variant)}.png`;
 }
 
 function formatFieldValueHtml(rawValue: string): string {
@@ -123,9 +117,9 @@ function formatRowsText(rows: EmailFieldRow[]): string {
 
 function renderBrandEmail(params: {
   pillTag: string;
+  bannerVariant: EmailBannerVariant;
   bannerEyebrow: string;
   bannerTitle: string;
-  bannerSubtag?: string;
   heading: string;
   intro: string;
   rows?: EmailFieldRow[];
@@ -143,11 +137,7 @@ function renderBrandEmail(params: {
     params.footerNote ??
     "Need immediate assistance? Reply directly to this email or write to info@jarwix.com.";
 
-  const heroBannerSrc = bannerUrl(params.siteUrl, {
-    eyebrow: params.bannerEyebrow,
-    title: params.bannerTitle,
-    tag: params.bannerSubtag,
-  });
+  const heroBannerSrc = bannerUrl(params.siteUrl, params.bannerVariant);
 
   const ctaHtml = params.cta
     ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 6px;"><tr><td align="center" bgcolor="#FF5A1F" style="border-radius:999px;background:linear-gradient(120deg,#1A1412 0%,#FF5A1F 100%);border:1px solid rgba(255,90,31,0.55);"><a href="${escapeHtml(params.cta.href)}" style="display:inline-block;padding:13px 26px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:700;color:#FFF5F0;text-decoration:none;letter-spacing:0.03em;">${escapeHtml(params.cta.label)} &rarr;</a></td></tr></table>`
@@ -335,6 +325,7 @@ export async function sendContactEmails(params: {
 
   const userTemplate = renderBrandEmail({
     pillTag: "Contact",
+    bannerVariant: "contact-user",
     bannerEyebrow: "Message Received",
     bannerTitle: "We Got Your Message.",
     heading: `Thanks for reaching out, ${params.name}.`,
@@ -356,6 +347,7 @@ export async function sendContactEmails(params: {
 
   const teamTemplate = renderBrandEmail({
     pillTag: "New Lead",
+    bannerVariant: "contact-team",
     bannerEyebrow: "Inbound Contact",
     bannerTitle: "New Lead Inquiry.",
     heading: `${params.name} submitted the contact form`,
@@ -412,6 +404,7 @@ export async function sendAuditRequestEmails(params: {
 
   const userTemplate = renderBrandEmail({
     pillTag: "Free Audit",
+    bannerVariant: "audit-user",
     bannerEyebrow: "Free Growth Audit",
     bannerTitle: "Your Audit Request Is In.",
     heading: `Got it${displayName !== "there" ? `, ${displayName}` : ""}.`,
@@ -430,6 +423,7 @@ export async function sendAuditRequestEmails(params: {
 
   const teamTemplate = renderBrandEmail({
     pillTag: "Audit Alert",
+    bannerVariant: "audit-team",
     bannerEyebrow: "New Audit Lead",
     bannerTitle: "New Audit Request.",
     heading: `Audit requested by ${params.company || params.name || params.email}`,
@@ -475,6 +469,7 @@ export async function sendCustomFormEmails(params: {
   const userTemplate = params.visitorEmail
     ? renderBrandEmail({
         pillTag: "Confirmation",
+        bannerVariant: "form-user",
         bannerEyebrow: "Submission Confirmed",
         bannerTitle: "We Got Your Submission.",
         heading: greetingName
@@ -489,6 +484,7 @@ export async function sendCustomFormEmails(params: {
 
   const teamTemplate = renderBrandEmail({
     pillTag: "Form Alert",
+    bannerVariant: "form-team",
     bannerEyebrow: "Custom Form",
     bannerTitle: "New Form Response.",
     heading: `New submission on ${title}`,
@@ -527,6 +523,7 @@ export async function sendSubscribeEmails(params: { email: string }) {
 
   const userTemplate = renderBrandEmail({
     pillTag: "Newsletter",
+    bannerVariant: "subscribe-user",
     bannerEyebrow: "Jarwix Journal",
     bannerTitle: "Welcome To The Inner Circle.",
     heading: "You're subscribed to Jarwix updates.",
@@ -544,6 +541,7 @@ export async function sendSubscribeEmails(params: { email: string }) {
 
   const teamTemplate = renderBrandEmail({
     pillTag: "Subscriber",
+    bannerVariant: "subscribe-team",
     bannerEyebrow: "Newsletter Signup",
     bannerTitle: "New Subscriber Joined.",
     heading: "Someone subscribed to the newsletter",

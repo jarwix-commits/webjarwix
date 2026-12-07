@@ -48,6 +48,11 @@ const nextConfig: NextConfig = {
       "./public/logo.png",
       "./public/email/jarwix-sphere.png",
     ],
+    "/api/email-asset/banner/[variant]": [
+      "./public/Hanson-Bold.ttf",
+      "./public/logo.png",
+      "./public/email/jarwix-sphere.png",
+    ],
     "/opengraph-image": ["./public/Hanson-Bold.ttf", "./public/logo.png"],
   },
   async headers() {
