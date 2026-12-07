@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
       "./public/logo.png",
     ],
     "/api/og": ["./public/Hanson-Bold.ttf", "./public/logo.png"],
+    "/api/email-asset": [
+      "./public/Hanson-Bold.ttf",
+      "./public/logo.png",
+      "./public/email/jarwix-sphere.png",
+    ],
     "/opengraph-image": ["./public/Hanson-Bold.ttf", "./public/logo.png"],
   },
   async headers() {
@@ -50,6 +55,18 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/Hanson-Bold.ttf",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
+        source: "/logo.png",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+      },
+      {
+        source: "/email/:path*",
+        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
       },
     ];
   },

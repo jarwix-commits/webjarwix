@@ -1,8 +1,22 @@
+import type { EmailAssetIconName } from "@/app/api/email-asset/route";
+
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
 export interface EmailFieldRow {
   label: string;
   value: string;
+  icon?: EmailAssetIconName;
+}
+
+interface EmailTimelineStep {
+  icon: EmailAssetIconName;
+  title: string;
+  caption: string;
+}
+
+interface EmailCta {
+  label: string;
+  href: string;
 }
 
 interface ResendSendPayload {
@@ -30,69 +44,197 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
-function formatRowsHtml(rows: EmailFieldRow[]): string {
+function inferFieldIcon(label: string, explicit?: EmailAssetIconName): EmailAssetIconName {
+  if (explicit) return explicit;
+  const key = label.trim().toLowerCase();
+  if (key.includes("name") && !key.includes("company")) return "user";
+  if (key.includes("email")) return "mail";
+  if (key.includes("company") || key.includes("brand") || key.includes("business")) return "building";
+  if (key.includes("phone") || key.includes("mobile") || key.includes("whatsapp")) return "phone";
+  if (key.includes("website") || key.includes("url") || key.includes("domain")) return "globe";
+  if (key.includes("revenue") || key.includes("budget") || key.includes("price")) return "chart";
+  if (key.includes("goal")) return "target";
+  if (key.includes("challenge") || key.includes("problem")) return "bolt";
+  if (key.includes("subject")) return "tag";
+  if (key.includes("message") || key.includes("note") || key.includes("detail")) return "message";
+  return "checklist";
+}
+
+function iconUrl(siteUrl: string, name: EmailAssetIconName): string {
+  return `${siteUrl}/api/email-asset?type=icon&name=${encodeURIComponent(name)}`;
+}
+
+function bannerUrl(
+  siteUrl: string,
+  params: { eyebrow: string; title: string; tag?: string }
+): string {
+  const sp = new URLSearchParams({
+    type: "banner",
+    eyebrow: params.eyebrow,
+    title: params.title,
+  });
+  if (params.tag) sp.set("tag", params.tag);
+  return `${siteUrl}/api/email-asset?${sp.toString()}`;
+}
+
+function formatFieldValueHtml(rawValue: string): string {
+  const trimmed = rawValue.trim();
+  if (/^https?:\/\/\S+$/i.test(trimmed)) {
+    const safeHref = escapeHtml(trimmed);
+    return `<a href="${safeHref}" style="color:#FF5A1F;text-decoration:underline;word-break:break-word;">${safeHref}</a>`;
+  }
+  return `<span style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(trimmed)}</span>`;
+}
+
+function formatRowsHtml(rows: EmailFieldRow[], siteUrl: string): string {
   const cleanRows = rows.filter((r) => r.value.trim().length > 0);
   if (cleanRows.length === 0) return "";
+
   const cells = cleanRows
-    .map(
-      (r) => `
-      <tr>
-        <td style="padding:10px 0;border-bottom:1px solid #222222;color:#9a928d;font-size:13px;width:150px;vertical-align:top;">
-          ${escapeHtml(r.label)}
-        </td>
-        <td style="padding:10px 0;border-bottom:1px solid #222222;color:#fff5f0;font-size:14px;line-height:1.5;white-space:pre-wrap;vertical-align:top;">
-          ${escapeHtml(r.value)}
-        </td>
-      </tr>`
-    )
+    .map((r, idx) => {
+      const icon = inferFieldIcon(r.label, r.icon);
+      const borderRule =
+        idx < cleanRows.length - 1 ? "border-bottom:1px solid #1E1A18;" : "";
+      return `<tr><td style="padding:12px 12px 12px 0;${borderRule}width:170px;vertical-align:top;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="width:24px;vertical-align:middle;padding-right:8px;"><img src="${iconUrl(siteUrl, icon)}" width="20" height="20" alt="" style="display:block;width:20px;height:20px;border-radius:6px;" /></td><td style="vertical-align:middle;color:#A19893;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:600;">${escapeHtml(r.label)}</td></tr></table></td><td style="padding:12px 0;${borderRule}vertical-align:top;color:#FFF5F0;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:600;line-height:1.5;">${formatFieldValueHtml(r.value)}</td></tr>`;
+    })
     .join("");
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:20px 0 8px;border-collapse:collapse;">${cells}</table>`;
+
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 4px;padding:4px 18px;background-color:#12100F;border:1px solid #261C17;border-radius:14px;border-collapse:separate;">${cells}</table>`;
+}
+
+function formatTimelineHtml(steps: EmailTimelineStep[], siteUrl: string): string {
+  if (steps.length === 0) return "";
+  const cols = steps
+    .map(
+      (step) =>
+        `<td width="${Math.floor(100 / steps.length)}%" style="padding:12px 10px;background-color:#12100F;border:1px solid #261C17;border-radius:12px;vertical-align:top;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="padding-bottom:8px;"><img src="${iconUrl(siteUrl, step.icon)}" width="24" height="24" alt="" style="display:block;width:24px;height:24px;border-radius:7px;" /></td></tr><tr><td style="font-family:'Hanson Bold','Arial Black',Impact,sans-serif;font-size:11px;line-height:1.25;letter-spacing:0.03em;text-transform:uppercase;color:#FFF5F0;padding-bottom:4px;">${escapeHtml(step.title)}</td></tr><tr><td style="font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:1.4;color:#9A928D;font-weight:500;">${escapeHtml(step.caption)}</td></tr></table></td>`
+    )
+    .join('<td width="10" style="width:10px;font-size:0;line-height:0;">&nbsp;</td>');
+
+  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 6px;border-collapse:collapse;"><tr>${cols}</tr></table>`;
 }
 
 function formatRowsText(rows: EmailFieldRow[]): string {
   return rows
     .filter((r) => r.value.trim().length > 0)
-    .map((r) => `${r.label}: ${r.value}`)
+    .map((r) => `${r.label}: ${r.value.trim()}`)
     .join("\n");
 }
 
 function renderBrandEmail(params: {
-  eyebrow: string;
+  pillTag: string;
+  bannerEyebrow: string;
+  bannerTitle: string;
+  bannerSubtag?: string;
   heading: string;
   intro: string;
   rows?: EmailFieldRow[];
+  timeline?: EmailTimelineStep[];
+  cta?: EmailCta;
   footerNote?: string;
   siteUrl: string;
 }): { html: string; text: string } {
   const rows = params.rows ?? [];
-  const rowsHtml = formatRowsHtml(rows);
+  const timeline = params.timeline ?? [];
+  const rowsHtml = formatRowsHtml(rows, params.siteUrl);
+  const timelineHtml = formatTimelineHtml(timeline, params.siteUrl);
   const rowsText = formatRowsText(rows);
   const footerNote =
     params.footerNote ??
     "Need immediate assistance? Reply directly to this email or write to info@jarwix.com.";
 
+  const heroBannerSrc = bannerUrl(params.siteUrl, {
+    eyebrow: params.bannerEyebrow,
+    title: params.bannerTitle,
+    tag: params.bannerSubtag,
+  });
+
+  const ctaHtml = params.cta
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 6px;"><tr><td align="center" bgcolor="#FF5A1F" style="border-radius:999px;background:linear-gradient(120deg,#1A1412 0%,#FF5A1F 100%);border:1px solid rgba(255,90,31,0.55);"><a href="${escapeHtml(params.cta.href)}" style="display:inline-block;padding:13px 26px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:700;color:#FFF5F0;text-decoration:none;letter-spacing:0.03em;">${escapeHtml(params.cta.label)} &rarr;</a></td></tr></table>`
+    : "";
+
   const html = `<!DOCTYPE html>
 <html lang="en">
-  <body style="margin:0;padding:0;background-color:#050505;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#fff5f0;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#050505;padding:32px 16px;">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="supported-color-schemes" content="dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      @font-face {
+        font-family: 'Hanson Bold';
+        src: url('${escapeHtml(params.siteUrl)}/Hanson-Bold.ttf') format('truetype');
+        font-weight: 700;
+        font-style: normal;
+      }
+    </style>
+  </head>
+  <body style="margin:0;padding:0;background-color:#050505;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#FFF5F0;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#050505;padding:28px 12px 36px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background-color:#0e0e0e;border:1px solid #241915;border-radius:16px;padding:32px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;">
+            <!-- Top Navbar-style Pill -->
             <tr>
-              <td>
-                <p style="margin:0 0 12px;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:#ff5a1f;font-weight:700;">
-                  ${escapeHtml(params.eyebrow)}
+              <td style="padding-bottom:14px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0E0E0E;border:1px solid #2A1B14;border-radius:999px;padding:11px 20px;">
+                  <tr>
+                    <td align="left" style="vertical-align:middle;">
+                      <a href="${escapeHtml(params.siteUrl)}" style="text-decoration:none;">
+                        <img src="${escapeHtml(params.siteUrl)}/logo.png" width="124" height="24" alt="Jarwix" style="display:block;width:124px;height:24px;border:0;" />
+                      </a>
+                    </td>
+                    <td align="right" style="vertical-align:middle;">
+                      <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#1A110D;border:1px solid #3D2115;font-family:'Quicksand',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#FF5A1F;">${escapeHtml(params.pillTag)}</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Main Branded Card -->
+            <tr>
+              <td style="background-color:#0E0E0E;border:1px solid #261A14;border-radius:20px;overflow:hidden;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <!-- Website Hero Banner PNG -->
+                  <tr>
+                    <td style="padding:0;line-height:0;border-bottom:1px solid #241914;">
+                      <img src="${escapeHtml(heroBannerSrc)}" width="600" height="190" alt="${escapeHtml(params.bannerTitle)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
+                    </td>
+                  </tr>
+
+                  <!-- Card Body -->
+                  <tr>
+                    <td style="padding:28px 28px 30px;">
+                      <h1 style="margin:0 0 12px;font-family:'Hanson Bold','Arial Black',Impact,sans-serif;font-size:21px;line-height:1.15;letter-spacing:0.01em;text-transform:uppercase;color:#FFF5F0;font-weight:700;">${escapeHtml(params.heading)}</h1>
+                      <p style="margin:0;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#CEC5C0;font-weight:500;">${escapeHtml(params.intro)}</p>
+                      ${timelineHtml}
+                      ${rowsHtml}
+                      ${ctaHtml}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <!-- Website Footer -->
+            <tr>
+              <td style="padding:22px 12px 0;text-align:center;">
+                <p style="margin:0 0 10px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:1.6;color:#8E8680;">${escapeHtml(footerNote)}</p>
+                <p style="margin:0 0 8px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;color:#6E6661;">
+                  <a href="${escapeHtml(params.siteUrl)}/services" style="color:#A89F9A;text-decoration:none;">Services</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="${escapeHtml(params.siteUrl)}/portfolio" style="color:#A89F9A;text-decoration:none;">Portfolio</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="${escapeHtml(params.siteUrl)}/blog" style="color:#A89F9A;text-decoration:none;">Blog</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="${escapeHtml(params.siteUrl)}/contact" style="color:#A89F9A;text-decoration:none;">Contact</a>
                 </p>
-                <h1 style="margin:0 0 14px;font-size:24px;line-height:1.25;color:#fff5f0;font-weight:700;">
-                  ${escapeHtml(params.heading)}
-                </h1>
-                <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#d6cdc8;">
-                  ${escapeHtml(params.intro)}
-                </p>
-                ${rowsHtml}
-                <p style="margin:24px 0 0;padding-top:18px;border-top:1px solid #222222;font-size:12px;line-height:1.5;color:#8e8680;">
-                  ${escapeHtml(footerNote)}<br/>
-                  <a href="${escapeHtml(params.siteUrl)}" style="color:#ff5a1f;text-decoration:none;">${escapeHtml(params.siteUrl)}</a>
+                <p style="margin:0;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:11px;color:#5D5652;">
+                  Jarwix &middot; <a href="${escapeHtml(params.siteUrl)}" style="color:#FF5A1F;text-decoration:none;">${escapeHtml(params.siteUrl)}</a>
                 </p>
               </td>
             </tr>
@@ -104,12 +246,15 @@ function renderBrandEmail(params: {
 </html>`;
 
   const textLines = [
-    params.eyebrow.toUpperCase(),
-    "",
-    params.heading,
+    `JARWIX — ${params.bannerEyebrow}`,
+    params.heading.toUpperCase(),
     "",
     params.intro,
+    ...(timeline.length
+      ? ["", ...timeline.map((s, idx) => `${idx + 1}. ${s.title}: ${s.caption}`)]
+      : []),
     ...(rowsText ? ["", rowsText] : []),
+    ...(params.cta ? ["", `${params.cta.label}: ${params.cta.href}`] : []),
     "",
     "---",
     footerNote,
@@ -181,31 +326,42 @@ export async function sendContactEmails(params: {
   const { teamEmail, siteUrl } = getEmailConfig();
 
   const summaryRows: EmailFieldRow[] = [
-    { label: "Name", value: params.name },
-    { label: "Email", value: params.email },
-    ...(params.phone ? [{ label: "Phone", value: params.phone }] : []),
-    { label: "Subject", value: params.subject },
-    { label: "Message", value: params.message },
+    { label: "Name", value: params.name, icon: "user" },
+    { label: "Email", value: params.email, icon: "mail" },
+    ...(params.phone ? [{ label: "Phone", value: params.phone, icon: "phone" as const }] : []),
+    { label: "Subject", value: params.subject, icon: "tag" },
+    { label: "Message", value: params.message, icon: "message" },
   ];
 
   const userTemplate = renderBrandEmail({
-    eyebrow: "Jarwix · Message Received",
+    pillTag: "Contact",
+    bannerEyebrow: "Message Received",
+    bannerTitle: "We Got Your Message.",
     heading: `Thanks for reaching out, ${params.name}.`,
     intro:
-      "We've received your message and our team will review it and get back to you within 1 business day.",
-    rows: [
-      { label: "Subject", value: params.subject },
-      { label: "Message", value: params.message },
+      "We've logged your inquiry and our strategists will review it and reply within 1 business day.",
+    timeline: [
+      { icon: "check", title: "1. Logged", caption: "Inquiry safely received" },
+      { icon: "sparkles", title: "2. Review", caption: "Matched to our team" },
+      { icon: "clock", title: "3. Response", caption: "Reply within 24 hours" },
     ],
+    rows: [
+      { label: "Subject", value: params.subject, icon: "tag" },
+      { label: "Message", value: params.message, icon: "message" },
+    ],
+    cta: { label: "Explore Our Services", href: `${siteUrl}/services` },
     footerNote: "If you have extra context to share, just reply directly to this email.",
     siteUrl,
   });
 
   const teamTemplate = renderBrandEmail({
-    eyebrow: "New Contact Lead",
+    pillTag: "New Lead",
+    bannerEyebrow: "Inbound Contact",
+    bannerTitle: "New Lead Inquiry.",
     heading: `${params.name} submitted the contact form`,
     intro: `Lead reference #${params.id}. Hit Reply to respond directly to ${params.email}.`,
     rows: summaryRows,
+    cta: { label: `Reply to ${params.name}`, href: `mailto:${params.email}` },
     footerNote: "Sent automatically from jarwix.com contact form.",
     siteUrl,
   });
@@ -242,33 +398,47 @@ export async function sendAuditRequestEmails(params: {
   const displayName = params.name?.trim() || "there";
 
   const rows: EmailFieldRow[] = [
-    { label: "Email", value: params.email },
-    ...(params.name ? [{ label: "Name", value: params.name }] : []),
-    ...(params.company ? [{ label: "Company", value: params.company }] : []),
-    ...(params.phoneNumber ? [{ label: "Phone", value: params.phoneNumber }] : []),
-    ...(params.websiteUrl ? [{ label: "Website", value: params.websiteUrl }] : []),
-    ...(params.revenue ? [{ label: "Revenue", value: params.revenue }] : []),
-    ...(params.primaryGoal ? [{ label: "Primary Goal", value: params.primaryGoal }] : []),
+    { label: "Email", value: params.email, icon: "mail" },
+    ...(params.name ? [{ label: "Name", value: params.name, icon: "user" as const }] : []),
+    ...(params.company ? [{ label: "Company", value: params.company, icon: "building" as const }] : []),
+    ...(params.phoneNumber ? [{ label: "Phone", value: params.phoneNumber, icon: "phone" as const }] : []),
+    ...(params.websiteUrl ? [{ label: "Website", value: params.websiteUrl, icon: "globe" as const }] : []),
+    ...(params.revenue ? [{ label: "Revenue", value: params.revenue, icon: "chart" as const }] : []),
+    ...(params.primaryGoal ? [{ label: "Primary Goal", value: params.primaryGoal, icon: "target" as const }] : []),
     ...(params.biggestChallenge
-      ? [{ label: "Challenge", value: params.biggestChallenge }]
+      ? [{ label: "Challenge", value: params.biggestChallenge, icon: "bolt" as const }]
       : []),
   ];
 
   const userTemplate = renderBrandEmail({
-    eyebrow: "Jarwix · Free Growth Audit",
-    heading: `Got it${displayName !== "there" ? `, ${displayName}` : ""} — your audit request is in.`,
+    pillTag: "Free Audit",
+    bannerEyebrow: "Free Growth Audit",
+    bannerTitle: "Your Audit Request Is In.",
+    heading: `Got it${displayName !== "there" ? `, ${displayName}` : ""}.`,
     intro:
-      "Thanks for requesting a free website & growth audit. Our strategists are reviewing your details and will follow up shortly.",
+      "Thanks for requesting a free website & growth audit. Our strategists are reviewing your digital presence and will send your tailored recommendations shortly.",
+    timeline: [
+      { icon: "check", title: "1. Received", caption: "Details captured" },
+      { icon: "target", title: "2. Deep Audit", caption: "SEO, UX & growth check" },
+      { icon: "clock", title: "3. Walkthrough", caption: "Sent within 24 hours" },
+    ],
     rows: rows.filter((r) => r.label !== "Email"),
-    footerNote: "Have links or extra notes? Simply reply to this email.",
+    cta: { label: "See What We Build", href: `${siteUrl}/services` },
+    footerNote: "Have links or extra notes? Simply reply directly to this email.",
     siteUrl,
   });
 
   const teamTemplate = renderBrandEmail({
-    eyebrow: "New Free Audit Request",
+    pillTag: "Audit Alert",
+    bannerEyebrow: "New Audit Lead",
+    bannerTitle: "New Audit Request.",
     heading: `Audit requested by ${params.company || params.name || params.email}`,
     intro: `Audit reference #${params.id}. Hit Reply to email ${params.email} directly.`,
     rows,
+    cta: {
+      label: `Reply to ${params.name || params.company || "Lead"}`,
+      href: `mailto:${params.email}`,
+    },
     footerNote: "Sent automatically from jarwix.com Free Audit modal.",
     siteUrl,
   });
@@ -304,23 +474,31 @@ export async function sendCustomFormEmails(params: {
 
   const userTemplate = params.visitorEmail
     ? renderBrandEmail({
-        eyebrow: `Jarwix · ${title}`,
+        pillTag: "Confirmation",
+        bannerEyebrow: "Submission Confirmed",
+        bannerTitle: "We Got Your Submission.",
         heading: greetingName
-          ? `Thanks, ${greetingName} — we received your submission.`
+          ? `Thanks, ${greetingName} — we received your response.`
           : "Thanks — we received your submission.",
-        intro: `We've logged your response on "${title}" and will get back to you soon.`,
+        intro: `We've logged your response on "${title}" and will follow up shortly.`,
         rows: params.entries,
+        cta: { label: "Visit Jarwix", href: siteUrl },
         siteUrl,
       })
     : null;
 
   const teamTemplate = renderBrandEmail({
-    eyebrow: "Custom Form Submission",
+    pillTag: "Form Alert",
+    bannerEyebrow: "Custom Form",
+    bannerTitle: "New Form Response.",
     heading: `New submission on ${title}`,
     intro: `Submission #${params.id} from /${params.pageSlug}.${
       params.visitorEmail ? ` Hit Reply to reach ${params.visitorEmail}.` : ""
     }`,
     rows: params.entries,
+    cta: params.visitorEmail
+      ? { label: "Reply to Submitter", href: `mailto:${params.visitorEmail}` }
+      : { label: "View Page", href: `${siteUrl}/${params.pageSlug}` },
     footerNote: "Sent automatically from jarwix.com CustomPage form.",
     siteUrl,
   });
@@ -348,19 +526,30 @@ export async function sendSubscribeEmails(params: { email: string }) {
   const { teamEmail, siteUrl } = getEmailConfig();
 
   const userTemplate = renderBrandEmail({
-    eyebrow: "Jarwix · Newsletter",
+    pillTag: "Newsletter",
+    bannerEyebrow: "Jarwix Journal",
+    bannerTitle: "Welcome To The Inner Circle.",
     heading: "You're subscribed to Jarwix updates.",
     intro:
-      "Thanks for joining. We share actionable digital marketing, SEO, web engineering, and AI automation insights—no spam.",
+      "Thanks for joining. Expect practical digital marketing, technical SEO, high-converting web engineering, and AI automation playbooks—never fluff.",
+    timeline: [
+      { icon: "sparkles", title: "Growth Playbooks", caption: "SEO & demand frameworks" },
+      { icon: "bolt", title: "AI Workflows", caption: "Real automation systems" },
+      { icon: "globe", title: "Case Insights", caption: "Shipped engineering wins" },
+    ],
+    cta: { label: "Read Our Journal", href: `${siteUrl}/blog` },
     footerNote: "Reply anytime if you'd like to discuss a project or ask a question.",
     siteUrl,
   });
 
   const teamTemplate = renderBrandEmail({
-    eyebrow: "New Subscriber",
+    pillTag: "Subscriber",
+    bannerEyebrow: "Newsletter Signup",
+    bannerTitle: "New Subscriber Joined.",
     heading: "Someone subscribed to the newsletter",
     intro: "A new visitor signed up from jarwix.com.",
-    rows: [{ label: "Email", value: params.email }],
+    rows: [{ label: "Email", value: params.email, icon: "mail" }],
+    cta: { label: `Email ${params.email}`, href: `mailto:${params.email}` },
     footerNote: "Sent automatically from jarwix.com newsletter form.",
     siteUrl,
   });
