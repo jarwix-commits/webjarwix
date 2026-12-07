@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma, isDatabaseConfigured } from "@/lib/prisma";
+import { sendCustomFormEmails, type EmailFieldRow } from "@/lib/email";
 import { CustomPageSchema, PageBlockSchema } from "@/lib/cms-schemas";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -148,6 +149,44 @@ export async function POST(req: NextRequest) {
         formTitle: matchingBlock.formTitle || matchingBlock.title || null,
         data: sanitizedData,
       },
+    });
+
+    let visitorEmail: string | null = null;
+    let visitorName: string | null = null;
+    const emailRows: EmailFieldRow[] = [];
+
+    for (const field of matchingBlock.fields) {
+      const val = sanitizedData[field.name];
+      if (val === undefined) continue;
+      const formattedVal = typeof val === "boolean" ? (val ? "Yes" : "No") : val;
+      emailRows.push({ label: field.label, value: formattedVal });
+
+      if (typeof val === "string") {
+        if (
+          !visitorEmail &&
+          (field.type === "email" || field.name.toLowerCase().includes("email")) &&
+          z.string().email().safeParse(val).success
+        ) {
+          visitorEmail = val;
+        }
+        if (
+          !visitorName &&
+          (field.name.toLowerCase() === "name" ||
+            field.name.toLowerCase().includes("fullname") ||
+            field.name.toLowerCase().includes("first"))
+        ) {
+          visitorName = val;
+        }
+      }
+    }
+
+    await sendCustomFormEmails({
+      id: created.id,
+      pageSlug: page.slug,
+      formTitle: matchingBlock.formTitle || matchingBlock.title || null,
+      visitorEmail,
+      visitorName,
+      entries: emailRows,
     });
 
     return NextResponse.json({ success: true, id: created.id }, { status: 201 });

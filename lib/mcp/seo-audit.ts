@@ -569,3 +569,4 @@ export async function resolveSinglePageSeo(rawPath: string) {
     breadcrumbJsonLd: buildBreadcrumbJsonLd(breadcrumbs),
   };
 }
+

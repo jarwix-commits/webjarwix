@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { sendSubscribeEmails } from "@/lib/email";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 const SubscribeBodySchema = z.object({
@@ -27,11 +28,20 @@ export async function POST(req: NextRequest) {
     }
 
     const { email } = parsed.data;
+    const existing = await prisma.subscriber.findUnique({
+      where: { email },
+      select: { active: true },
+    });
+
     await prisma.subscriber.upsert({
       where: { email },
       update: { active: true },
       create: { email },
     });
+
+    if (!existing?.active) {
+      await sendSubscribeEmails({ email });
+    }
 
     return NextResponse.json({ success: true }, { status: 201 });
   } catch (err) {

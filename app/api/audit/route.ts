@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { sendAuditRequestEmails } from "@/lib/email";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 const SafeWebsiteUrlField = z
@@ -57,6 +58,18 @@ export async function POST(req: NextRequest) {
         primaryGoal: d.primaryGoal || null,
         biggestChallenge: d.biggestChallenge || null,
       },
+    });
+
+    await sendAuditRequestEmails({
+      id: audit.id,
+      email: d.email,
+      name: d.name || null,
+      company: d.company || null,
+      phoneNumber: d.phoneNumber || null,
+      websiteUrl: d.websiteUrl || null,
+      revenue: d.revenue || null,
+      primaryGoal: d.primaryGoal || null,
+      biggestChallenge: d.biggestChallenge || null,
     });
 
     return NextResponse.json({ success: true, id: audit.id }, { status: 201 });

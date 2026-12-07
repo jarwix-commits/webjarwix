@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { sendContactEmails } from "@/lib/email";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 const ContactBodySchema = z.object({
@@ -33,6 +34,15 @@ export async function POST(req: NextRequest) {
     const { name, email, phone, subject, message } = parsed.data;
     const lead = await prisma.lead.create({
       data: { name, email, phone: phone || null, subject, message },
+    });
+
+    await sendContactEmails({
+      id: lead.id,
+      name,
+      email,
+      phone: phone || null,
+      subject,
+      message,
     });
 
     return NextResponse.json({ success: true, id: lead.id }, { status: 201 });
