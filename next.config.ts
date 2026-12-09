@@ -4,13 +4,13 @@ const isDev = process.env.NODE_ENV !== "production";
 
 const cspDirectives = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googletagmanager.com https://*.google-analytics.com`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googletagmanager.com https://*.google-analytics.com https://hcaptcha.com https://*.hcaptcha.com`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://hcaptcha.com https://*.hcaptcha.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
   "media-src 'self' https://d8j0ntlcm91z4.cloudfront.net https:",
-  `connect-src 'self' https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com${isDev ? " ws: wss:" : ""}`,
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://calendly.com https://cal.com https://app.cal.com https://tally.so https://form.typeform.com",
+  `connect-src 'self' https://*.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://hcaptcha.com https://*.hcaptcha.com${isDev ? " ws: wss:" : ""}`,
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://calendly.com https://cal.com https://app.cal.com https://tally.so https://form.typeform.com https://hcaptcha.com https://*.hcaptcha.com",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { sendContactEmails } from "@/lib/email";
+import { verifyHcaptchaToken } from "@/lib/hcaptcha";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 const ContactBodySchema = z.object({
@@ -10,6 +11,7 @@ const ContactBodySchema = z.object({
   phone: z.string().trim().max(40, "Phone number is too long.").optional().nullable(),
   subject: z.string().trim().min(1, "Subject is required.").max(200, "Subject is too long."),
   message: z.string().trim().min(1, "Message is required.").max(4000, "Message is too long."),
+  captchaToken: z.string().optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -31,7 +33,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
 
-    const { name, email, phone, subject, message } = parsed.data;
+    const { name, email, phone, subject, message, captchaToken } = parsed.data;
+    const captchaCheck = await verifyHcaptchaToken({
+      token: captchaToken,
+      remoteIp: ip,
+    });
+    if (!captchaCheck.success) {
+      return NextResponse.json(
+        { error: captchaCheck.error || "Security verification failed." },
+        { status: 400 }
+      );
+    }
+
     const lead = await prisma.lead.create({
       data: { name, email, phone: phone || null, subject, message },
     });

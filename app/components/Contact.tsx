@@ -18,6 +18,7 @@ import {
 import { DEFAULT_SECTIONS } from "@/lib/cms-defaults";
 import type { SiteSectionMap } from "@/lib/cms-schemas";
 import { revealMotionElements, useMotionPreference } from "./MotionProvider";
+import HCaptchaWidget from "./HCaptchaWidget";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -42,6 +43,8 @@ export default function Contact({
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const { reduceMotion } = useMotionPreference();
 
   useGSAP(
@@ -95,8 +98,14 @@ export default function Contact({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    if (process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY && !captchaToken) {
+      setError("Please complete the security check before sending.");
+      return;
+    }
+
+    setLoading(true);
 
     const form = e.currentTarget;
     const data = {
@@ -105,6 +114,7 @@ export default function Contact({
       phone: (form.elements.namedItem("phone") as HTMLInputElement).value,
       subject: (form.elements.namedItem("subject") as HTMLInputElement).value,
       message: (form.elements.namedItem("message") as HTMLTextAreaElement).value,
+      captchaToken,
     };
 
     try {
@@ -118,6 +128,8 @@ export default function Contact({
       setSubmitted(true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
+      setCaptchaToken(null);
+      setCaptchaResetKey((k) => k + 1);
     } finally {
       setLoading(false);
     }
@@ -445,6 +457,14 @@ export default function Contact({
                       e.target.style.borderColor = "rgba(255,90,31,0.15)";
                       e.target.style.boxShadow = "none";
                     }}
+                  />
+                </div>
+
+                <div className="contact-field" style={{ opacity: 0 }}>
+                  <HCaptchaWidget
+                    onTokenChange={setCaptchaToken}
+                    resetKey={captchaResetKey}
+                    onLoadError={(msg) => setError(msg)}
                   />
                 </div>
 

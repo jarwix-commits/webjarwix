@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { sendAuditRequestEmails } from "@/lib/email";
+import { verifyHcaptchaToken } from "@/lib/hcaptcha";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 const SafeWebsiteUrlField = z
@@ -25,6 +26,7 @@ const AuditBodySchema = z.object({
   revenue: z.string().trim().max(80).optional().nullable(),
   primaryGoal: z.string().trim().max(500).optional().nullable(),
   biggestChallenge: z.string().trim().max(3000).optional().nullable(),
+  captchaToken: z.string().optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -47,6 +49,17 @@ export async function POST(req: NextRequest) {
     }
 
     const d = parsed.data;
+    const captchaCheck = await verifyHcaptchaToken({
+      token: d.captchaToken,
+      remoteIp: ip,
+    });
+    if (!captchaCheck.success) {
+      return NextResponse.json(
+        { error: captchaCheck.error || "Security verification failed." },
+        { status: 400 }
+      );
+    }
+
     const audit = await prisma.auditRequest.create({
       data: {
         email: d.email,

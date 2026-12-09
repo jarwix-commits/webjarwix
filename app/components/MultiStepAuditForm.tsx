@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { RiArrowRightLine, RiCheckLine, RiArrowLeftLine } from "@remixicon/react";
+import HCaptchaWidget from "./HCaptchaWidget";
 
 interface MultiStepAuditFormProps {
   onClose?: () => void;
@@ -13,6 +14,8 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
   const [step, setStep] = useState(1);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   
   const [formData, setFormData] = useState({
     name: "",
@@ -39,6 +42,12 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
       return;
     }
 
+    if (process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY && !captchaToken) {
+      setStatus("error");
+      setErrorMessage("Please complete the security check before submitting.");
+      return;
+    }
+
     setStatus("loading");
     setErrorMessage("");
 
@@ -52,7 +61,11 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
       const res = await fetch("/api/audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, websiteUrl: normalizedUrl }),
+        body: JSON.stringify({
+          ...formData,
+          websiteUrl: normalizedUrl,
+          captchaToken,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Submission failed.");
@@ -60,6 +73,8 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
     } catch (err: unknown) {
       setStatus("error");
       setErrorMessage(err instanceof Error ? err.message : "Something went wrong.");
+      setCaptchaToken(null);
+      setCaptchaResetKey((k) => k + 1);
     }
   };
 
@@ -236,6 +251,17 @@ export default function MultiStepAuditForm({ onClose, isModal = false }: MultiSt
                 rows={2}
                 className="w-full bg-[#1A1A1A] border border-[rgba(255,90,31,0.15)] rounded-xl px-4 py-3.5 text-sm text-[#FFF5F0] outline-none focus:border-[#FF5A1F] transition-colors resize-none"
               />
+
+              <div className="pt-1">
+                <HCaptchaWidget
+                  onTokenChange={setCaptchaToken}
+                  resetKey={captchaResetKey}
+                  onLoadError={(msg) => {
+                    setStatus("error");
+                    setErrorMessage(msg);
+                  }}
+                />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

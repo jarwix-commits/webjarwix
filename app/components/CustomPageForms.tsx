@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { RiArrowRightLine, RiCheckLine } from "@remixicon/react";
 import AuditModalTrigger from "./AuditModalTrigger";
+import HCaptchaWidget from "./HCaptchaWidget";
 import MultiStepAuditForm from "./MultiStepAuditForm";
 import type { CustomFormField } from "@/lib/cms-schemas";
 
@@ -274,6 +275,8 @@ export function CustomPageInlineForm({
   const [customValues, setCustomValues] = useState<Record<string, string | boolean>>({});
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [feedback, setFeedback] = useState("");
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   if (variant === "custom") {
     const activeFields = fields ?? [];
@@ -518,13 +521,18 @@ export function CustomPageInlineForm({
 
   const handleContact = async (e: React.FormEvent) => {
     e.preventDefault();
-    setStatus("loading");
     setFeedback("");
+    if (process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY && !captchaToken) {
+      setStatus("error");
+      setFeedback("Please complete the security check before sending.");
+      return;
+    }
+    setStatus("loading");
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, subject, message }),
+        body: JSON.stringify({ name, email, subject, message, captchaToken }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to send message.");
@@ -537,6 +545,8 @@ export function CustomPageInlineForm({
     } catch (err) {
       setStatus("error");
       setFeedback(err instanceof Error ? err.message : "Failed to send message.");
+      setCaptchaToken(null);
+      setCaptchaResetKey((k) => k + 1);
     }
   };
 
@@ -603,6 +613,14 @@ export function CustomPageInlineForm({
         onChange={(e) => setMessage(e.target.value)}
         placeholder="Tell us what you need..."
         className="w-full rounded-xl bg-[#121212] px-4 py-3 text-sm text-[#FFF5F0] outline-none border border-[rgba(255,90,31,0.18)] focus:border-[#FF5A1F] resize-none"
+      />
+      <HCaptchaWidget
+        onTokenChange={setCaptchaToken}
+        resetKey={captchaResetKey}
+        onLoadError={(msg) => {
+          setStatus("error");
+          setFeedback(msg);
+        }}
       />
       {feedback && (
         <p className="text-xs" style={{ color: "#FF5A1F" }}>
