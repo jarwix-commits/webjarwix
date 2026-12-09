@@ -192,11 +192,13 @@ function renderBrandEmail(params: {
           padding: 20px 16px 22px !important;
         }
         .hero-h1 {
-          font-size: 17px !important;
-          line-height: 1.22 !important;
+          font-size: 15px !important;
+          line-height: 1.3 !important;
+          overflow-wrap: anywhere !important;
+          word-break: break-word !important;
         }
         .hero-intro {
-          font-size: 14px !important;
+          font-size: 13.5px !important;
           line-height: 1.55 !important;
         }
         .timeline-box {
@@ -229,10 +231,10 @@ function renderBrandEmail(params: {
     </style>
   </head>
   <body style="margin:0;padding:0;width:100% !important;background-color:#050505;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#FFF5F0;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-outer" style="width:100%;background-color:#050505;padding:24px 12px 34px;box-sizing:border-box;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-outer" style="width:100%;table-layout:fixed;background-color:#050505;padding:24px 12px 34px;box-sizing:border-box;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;margin:0 auto;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;table-layout:fixed;margin:0 auto;">
             <!-- Top Navbar-style Pill -->
             <tr>
               <td style="padding-bottom:12px;">
@@ -254,18 +256,18 @@ function renderBrandEmail(params: {
             <!-- Main Branded Card -->
             <tr>
               <td class="card-shell" style="background-color:#0E0E0E;border:1px solid #261A14;border-radius:20px;overflow:hidden;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;table-layout:fixed;">
                   <!-- Website Hero Banner PNG -->
                   <tr>
                     <td style="padding:0;line-height:0;border-bottom:1px solid #241914;">
-                      <img src="${escapeHtml(heroBannerSrc)}" width="600" alt="${escapeHtml(params.bannerTitle)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
+                      <img src="${escapeHtml(heroBannerSrc)}" alt="${escapeHtml(params.bannerTitle)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
                     </td>
                   </tr>
 
                   <!-- Card Body -->
                   <tr>
-                    <td class="card-body" style="padding:26px 26px 28px;">
-                      <h1 class="hero-h1" style="margin:0 0 10px;font-family:'Hanson Bold','Arial Black',Impact,sans-serif;font-size:20px;line-height:1.15;letter-spacing:0.01em;text-transform:uppercase;color:#FFF5F0;font-weight:700;">${escapeHtml(params.heading)}</h1>
+                    <td class="card-body" style="padding:26px 26px 28px;overflow-wrap:anywhere;">
+                      <h1 class="hero-h1" style="margin:0 0 10px;font-family:'Hanson Bold','Arial Black',Impact,sans-serif;font-size:20px;line-height:1.18;letter-spacing:0.01em;text-transform:uppercase;color:#FFF5F0;font-weight:700;overflow-wrap:anywhere;">${escapeHtml(params.heading)}</h1>
                       <p class="hero-intro" style="margin:0;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#CEC5C0;font-weight:500;">${escapeHtml(params.intro)}</p>
                       ${timelineHtml}
                       ${rowsHtml}
