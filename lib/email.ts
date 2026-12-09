@@ -75,37 +75,37 @@ function formatFieldValueHtml(rawValue: string): string {
   const trimmed = rawValue.trim();
   if (/^https?:\/\/\S+$/i.test(trimmed)) {
     const safeHref = escapeHtml(trimmed);
-    return `<a href="${safeHref}" style="color:#FF5A1F;text-decoration:underline;word-break:break-word;">${safeHref}</a>`;
+    return `<a href="${safeHref}" style="color:#FF5A1F;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;">${safeHref}</a>`;
   }
-  return `<span style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(trimmed)}</span>`;
+  return `<span style="white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;">${escapeHtml(trimmed)}</span>`;
 }
 
 function formatRowsHtml(rows: EmailFieldRow[], siteUrl: string): string {
   const cleanRows = rows.filter((r) => r.value.trim().length > 0);
   if (cleanRows.length === 0) return "";
 
-  const cells = cleanRows
+  const rowBlocks = cleanRows
     .map((r, idx) => {
       const icon = inferFieldIcon(r.label, r.icon);
       const borderRule =
         idx < cleanRows.length - 1 ? "border-bottom:1px solid #1E1A18;" : "";
-      return `<tr><td style="padding:12px 12px 12px 0;${borderRule}width:170px;vertical-align:top;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="width:24px;vertical-align:middle;padding-right:8px;"><img src="${iconUrl(siteUrl, icon)}" width="20" height="20" alt="" style="display:block;width:20px;height:20px;border-radius:6px;" /></td><td style="vertical-align:middle;color:#A19893;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:600;">${escapeHtml(r.label)}</td></tr></table></td><td style="padding:12px 0;${borderRule}vertical-align:top;color:#FFF5F0;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:600;line-height:1.5;">${formatFieldValueHtml(r.value)}</td></tr>`;
+      return `<tr><td class="field-row-cell" style="padding:12px 16px;${borderRule}font-size:0;text-align:left;vertical-align:top;"><div class="field-label-col" style="display:inline-block;width:100%;max-width:168px;vertical-align:top;padding:0 12px 4px 0;box-sizing:border-box;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="width:24px;vertical-align:middle;padding-right:8px;"><img src="${iconUrl(siteUrl, icon)}" width="20" height="20" alt="" style="display:block;width:20px;height:20px;border-radius:6px;border:0;" /></td><td style="vertical-align:middle;color:#A19893;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:600;line-height:1.4;">${escapeHtml(r.label)}</td></tr></table></div><div class="field-val-col" style="display:inline-block;width:100%;max-width:336px;vertical-align:top;color:#FFF5F0;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;font-weight:600;line-height:1.5;box-sizing:border-box;">${formatFieldValueHtml(r.value)}</div></td></tr>`;
     })
     .join("");
 
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 4px;padding:4px 18px;background-color:#12100F;border:1px solid #261C17;border-radius:14px;border-collapse:separate;">${cells}</table>`;
+  return `<table class="field-rows-table" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 4px;background-color:#12100F;border:1px solid #261C17;border-radius:14px;border-collapse:separate;box-sizing:border-box;">${rowBlocks}</table>`;
 }
 
 function formatTimelineHtml(steps: EmailTimelineStep[], siteUrl: string): string {
   if (steps.length === 0) return "";
-  const cols = steps
-    .map(
-      (step) =>
-        `<td width="${Math.floor(100 / steps.length)}%" style="padding:12px 10px;background-color:#12100F;border:1px solid #261C17;border-radius:12px;vertical-align:top;"><table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td style="padding-bottom:8px;"><img src="${iconUrl(siteUrl, step.icon)}" width="24" height="24" alt="" style="display:block;width:24px;height:24px;border-radius:7px;" /></td></tr><tr><td style="font-family:'Hanson Bold','Arial Black',Impact,sans-serif;font-size:11px;line-height:1.25;letter-spacing:0.03em;text-transform:uppercase;color:#FFF5F0;padding-bottom:4px;">${escapeHtml(step.title)}</td></tr><tr><td style="font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:1.4;color:#9A928D;font-weight:500;">${escapeHtml(step.caption)}</td></tr></table></td>`
-    )
-    .join('<td width="10" style="width:10px;font-size:0;line-height:0;">&nbsp;</td>');
+  const cards = steps
+    .map((step, idx) => {
+      const rightGap = idx < steps.length - 1 ? "margin-right:8px;" : "";
+      return `<div class="timeline-box" style="display:inline-block;width:100%;max-width:170px;vertical-align:top;${rightGap}margin-bottom:8px;box-sizing:border-box;background-color:#12100F;border:1px solid #261C17;border-radius:12px;padding:12px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td style="padding-bottom:8px;"><img src="${iconUrl(siteUrl, step.icon)}" width="22" height="22" alt="" style="display:block;width:22px;height:22px;border-radius:6px;border:0;" /></td></tr><tr><td style="font-family:'Hanson Bold','Arial Black',Impact,sans-serif;font-size:11px;line-height:1.25;letter-spacing:0.03em;text-transform:uppercase;color:#FFF5F0;padding-bottom:4px;">${escapeHtml(step.title)}</td></tr><tr><td style="font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:1.4;color:#9A928D;font-weight:500;">${escapeHtml(step.caption)}</td></tr></table></div>`;
+    })
+    .join("");
 
-  return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 6px;border-collapse:collapse;"><tr>${cols}</tr></table>`;
+  return `<div class="timeline-wrap" style="margin:18px 0 4px;font-size:0;text-align:left;">${cards}</div>`;
 }
 
 function formatRowsText(rows: EmailFieldRow[]): string {
@@ -140,14 +140,16 @@ function renderBrandEmail(params: {
   const heroBannerSrc = bannerUrl(params.siteUrl, params.bannerVariant);
 
   const ctaHtml = params.cta
-    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:24px 0 6px;"><tr><td align="center" bgcolor="#FF5A1F" style="border-radius:999px;background:linear-gradient(120deg,#1A1412 0%,#FF5A1F 100%);border:1px solid rgba(255,90,31,0.55);"><a href="${escapeHtml(params.cta.href)}" style="display:inline-block;padding:13px 26px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:700;color:#FFF5F0;text-decoration:none;letter-spacing:0.03em;">${escapeHtml(params.cta.label)} &rarr;</a></td></tr></table>`
+    ? `<table class="cta-btn-wrap" role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:22px 0 4px;"><tr><td align="center" bgcolor="#FF5A1F" style="border-radius:999px;background:linear-gradient(120deg,#1A1412 0%,#FF5A1F 100%);border:1px solid rgba(255,90,31,0.55);"><a class="cta-btn" href="${escapeHtml(params.cta.href)}" style="display:inline-block;padding:13px 26px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;font-weight:700;color:#FFF5F0;text-decoration:none;letter-spacing:0.03em;">${escapeHtml(params.cta.label)} &rarr;</a></td></tr></table>`
     : "";
 
   const html = `<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="format-detection" content="telephone=no,date=no,address=no,email=no" />
     <meta name="color-scheme" content="dark" />
     <meta name="supported-color-schemes" content="dark" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -160,25 +162,89 @@ function renderBrandEmail(params: {
         font-weight: 700;
         font-style: normal;
       }
+      body, table, td, a {
+        -webkit-text-size-adjust: 100%;
+        -ms-text-size-adjust: 100%;
+      }
+      @media only screen and (max-width: 620px) {
+        .email-outer {
+          padding: 14px 8px 26px !important;
+        }
+        .nav-pill-left {
+          padding: 9px 8px 9px 14px !important;
+        }
+        .nav-pill-right {
+          padding: 9px 14px 9px 8px !important;
+        }
+        .nav-logo {
+          width: 102px !important;
+          height: auto !important;
+        }
+        .nav-badge {
+          font-size: 9px !important;
+          padding: 4px 10px !important;
+          letter-spacing: 0.08em !important;
+        }
+        .card-shell {
+          border-radius: 16px !important;
+        }
+        .card-body {
+          padding: 20px 16px 22px !important;
+        }
+        .hero-h1 {
+          font-size: 17px !important;
+          line-height: 1.22 !important;
+        }
+        .hero-intro {
+          font-size: 14px !important;
+          line-height: 1.55 !important;
+        }
+        .timeline-box {
+          display: block !important;
+          max-width: 100% !important;
+          width: 100% !important;
+          margin-right: 0 !important;
+          margin-bottom: 8px !important;
+        }
+        .field-row-cell {
+          padding: 11px 12px !important;
+        }
+        .field-label-col {
+          max-width: 100% !important;
+          padding-right: 0 !important;
+        }
+        .field-val-col {
+          max-width: 100% !important;
+          padding-left: 28px !important;
+        }
+        .cta-btn-wrap {
+          width: 100% !important;
+        }
+        .cta-btn {
+          display: block !important;
+          text-align: center !important;
+          padding: 13px 16px !important;
+        }
+      }
     </style>
   </head>
-  <body style="margin:0;padding:0;background-color:#050505;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#FFF5F0;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#050505;padding:28px 12px 36px;">
+  <body style="margin:0;padding:0;width:100% !important;background-color:#050505;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#FFF5F0;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="email-outer" style="width:100%;background-color:#050505;padding:24px 12px 34px;box-sizing:border-box;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;margin:0 auto;">
             <!-- Top Navbar-style Pill -->
             <tr>
-              <td style="padding-bottom:14px;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0E0E0E;border:1px solid #2A1B14;border-radius:999px;padding:11px 20px;">
+              <td style="padding-bottom:12px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background-color:#0E0E0E;border:1px solid #2A1B14;border-radius:999px;border-collapse:separate;">
                   <tr>
-                    <td align="left" style="vertical-align:middle;">
+                    <td align="left" class="nav-pill-left" style="padding:11px 8px 11px 20px;vertical-align:middle;">
                       <a href="${escapeHtml(params.siteUrl)}" style="text-decoration:none;">
-                        <img src="${escapeHtml(params.siteUrl)}/logo.png" width="124" height="24" alt="Jarwix" style="display:block;width:124px;height:24px;border:0;" />
+                        <img class="nav-logo" src="${escapeHtml(params.siteUrl)}/logo.png" width="124" alt="Jarwix" style="display:block;width:124px;max-width:100%;height:auto;border:0;" />
                       </a>
                     </td>
-                    <td align="right" style="vertical-align:middle;">
-                      <span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#1A110D;border:1px solid #3D2115;font-family:'Quicksand',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#FF5A1F;">${escapeHtml(params.pillTag)}</span>
+                    <td align="right" class="nav-pill-right" style="padding:11px 20px 11px 8px;vertical-align:middle;">
+                      <span class="nav-badge" style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:#1A110D;border:1px solid #3D2115;font-family:'Quicksand',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#FF5A1F;white-space:nowrap;">${escapeHtml(params.pillTag)}</span>
                     </td>
                   </tr>
                 </table>
@@ -187,20 +253,20 @@ function renderBrandEmail(params: {
 
             <!-- Main Branded Card -->
             <tr>
-              <td style="background-color:#0E0E0E;border:1px solid #261A14;border-radius:20px;overflow:hidden;">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              <td class="card-shell" style="background-color:#0E0E0E;border:1px solid #261A14;border-radius:20px;overflow:hidden;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
                   <!-- Website Hero Banner PNG -->
                   <tr>
                     <td style="padding:0;line-height:0;border-bottom:1px solid #241914;">
-                      <img src="${escapeHtml(heroBannerSrc)}" width="600" height="190" alt="${escapeHtml(params.bannerTitle)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
+                      <img src="${escapeHtml(heroBannerSrc)}" width="600" alt="${escapeHtml(params.bannerTitle)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;" />
                     </td>
                   </tr>
 
                   <!-- Card Body -->
                   <tr>
-                    <td style="padding:28px 28px 30px;">
-                      <h1 style="margin:0 0 12px;font-family:'Hanson Bold','Arial Black',Impact,sans-serif;font-size:21px;line-height:1.15;letter-spacing:0.01em;text-transform:uppercase;color:#FFF5F0;font-weight:700;">${escapeHtml(params.heading)}</h1>
-                      <p style="margin:0;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#CEC5C0;font-weight:500;">${escapeHtml(params.intro)}</p>
+                    <td class="card-body" style="padding:26px 26px 28px;">
+                      <h1 class="hero-h1" style="margin:0 0 10px;font-family:'Hanson Bold','Arial Black',Impact,sans-serif;font-size:20px;line-height:1.15;letter-spacing:0.01em;text-transform:uppercase;color:#FFF5F0;font-weight:700;">${escapeHtml(params.heading)}</h1>
+                      <p class="hero-intro" style="margin:0;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#CEC5C0;font-weight:500;">${escapeHtml(params.intro)}</p>
                       ${timelineHtml}
                       ${rowsHtml}
                       ${ctaHtml}
@@ -212,9 +278,9 @@ function renderBrandEmail(params: {
 
             <!-- Website Footer -->
             <tr>
-              <td style="padding:22px 12px 0;text-align:center;">
+              <td style="padding:20px 10px 0;text-align:center;">
                 <p style="margin:0 0 10px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:1.6;color:#8E8680;">${escapeHtml(footerNote)}</p>
-                <p style="margin:0 0 8px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;color:#6E6661;">
+                <p style="margin:0 0 8px;font-family:'Quicksand',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12px;line-height:1.8;color:#6E6661;">
                   <a href="${escapeHtml(params.siteUrl)}/services" style="color:#A89F9A;text-decoration:none;">Services</a>
                   &nbsp;&middot;&nbsp;
                   <a href="${escapeHtml(params.siteUrl)}/portfolio" style="color:#A89F9A;text-decoration:none;">Portfolio</a>
