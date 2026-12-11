@@ -199,6 +199,7 @@ export type ServiceContent = z.infer<typeof ServiceContentSchema>;
 
 export const HomeHeroSchema = z.object({
   brandName: z.string().min(1),
+  h1: z.string().min(1).default("JARWIX"),
   tagline: z.string().min(1),
   description: z.string().min(1),
   ctaLabel: z.string().min(1),

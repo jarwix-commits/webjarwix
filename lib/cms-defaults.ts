@@ -477,6 +477,7 @@ export const DEFAULT_SECTIONS: SiteSectionMap = {
   },
   "home.hero": {
     brandName: "JARWIX",
+    h1: "JARWIX",
     tagline: "Elevate With AI.",
     description:
       "AI-powered growth agency helping ambitious businesses worldwide dominate online — through marketing, automation, and web systems built for results.",

@@ -18,9 +18,15 @@ export default function Hero({
   data?: SiteSectionMap["home.hero"];
 }) {
   const chars = data.brandName.split("");
+  const normalizedH1 = (data.h1 ?? data.brandName).trim();
+  const hasSeparateH1 =
+    normalizedH1.length > 0 &&
+    normalizedH1.toLowerCase() !== data.brandName.trim().toLowerCase();
+  const BrandTag = hasSeparateH1 ? "p" : "h1";
   const sectionRef = useRef<HTMLElement>(null);
   const charsRef = useRef<(HTMLSpanElement | null)[]>([]);
   const taglineRef = useRef<HTMLParagraphElement>(null);
+  const h1Ref = useRef<HTMLHeadingElement>(null);
   const descRef = useRef<HTMLParagraphElement>(null);
   const ctaRef = useRef<HTMLDivElement>(null);
   const asteriskRef = useRef<HTMLSpanElement>(null);
@@ -34,9 +40,10 @@ export default function Hero({
             ...charsRef.current,
             asteriskRef.current,
             taglineRef.current,
+            h1Ref.current,
             descRef.current,
             ctaRef.current,
-          ],
+          ].filter(Boolean),
           { opacity: 1, y: 0, scale: 1 }
         );
         return;
@@ -61,13 +68,23 @@ export default function Hero({
           { y: 20, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.7 },
           "-=0.3"
-        )
-        .fromTo(
-          descRef.current,
+        );
+
+      if (h1Ref.current) {
+        tl.fromTo(
+          h1Ref.current,
           { y: 20, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.7 },
-          "-=0.5"
-        )
+          "-=0.45"
+        );
+      }
+
+      tl.fromTo(
+        descRef.current,
+        { y: 20, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.7 },
+        "-=0.5"
+      )
         .fromTo(
           ctaRef.current,
           { y: 20, opacity: 0 },
@@ -75,7 +92,7 @@ export default function Hero({
           "-=0.5"
         );
     },
-    { scope: sectionRef, dependencies: [reduceMotion], revertOnUpdate: true }
+    { scope: sectionRef, dependencies: [reduceMotion, hasSeparateH1], revertOnUpdate: true }
   );
 
   return (
@@ -106,7 +123,7 @@ export default function Hero({
           <div className="max-w-site mx-auto w-full grid grid-cols-12 gap-4 items-end">
             {/* Left: Giant Heading */}
             <div className="col-span-12 lg:col-span-8">
-              <h1
+              <BrandTag
                 className="flex items-end uppercase leading-[0.85] tracking-[-0.05em]"
                 style={{
                   fontFamily: '"Hanson Bold", serif',
@@ -136,10 +153,10 @@ export default function Hero({
                 >
                   *
                 </span>
-              </h1>
+              </BrandTag>
             </div>
 
-            {/* Right: Tagline + Description + CTA */}
+            {/* Right: Tagline + Optional Custom H1 + Description + CTA */}
             <div className="col-span-12 lg:col-span-4 pb-1 lg:pb-2 space-y-4 relative z-20">
               <p
                 ref={taglineRef}
@@ -148,6 +165,20 @@ export default function Hero({
               >
                 {data.tagline}
               </p>
+
+              {hasSeparateH1 && (
+                <h1
+                  ref={h1Ref}
+                  className="text-lg sm:text-xl md:text-2xl leading-[1.1] uppercase"
+                  style={{
+                    fontFamily: '"Hanson Bold", serif',
+                    color: "#FFF5F0",
+                    opacity: 0,
+                  }}
+                >
+                  {normalizedH1}
+                </h1>
+              )}
 
               <p
                 ref={descRef}
