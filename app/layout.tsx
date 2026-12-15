@@ -108,6 +108,13 @@ export default async function RootLayout({
               </Script>
             </>
           )}
+          <Script
+            id="jarwix-chat-widget"
+            src="https://jarwix-copilot.wasmer.app/widget/chat-widget.js"
+            data-brand="jarwix"
+            strategy="afterInteractive"
+            defer
+          />
         </body>
       </html>
     );
